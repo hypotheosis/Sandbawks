@@ -2,8 +2,8 @@ apiVersion: v2
 name: sandbawks
 description: E2B-compatible Kubernetes sandbox controller
 type: application
-version: 0.1.32
-appVersion: "0.1.31"
+version: 0.1.33
+appVersion: "0.1.33"
 home: https://github.com/hypotheosis/sandbawks
 sources:
   - https://github.com/hypotheosis/sandbawks
