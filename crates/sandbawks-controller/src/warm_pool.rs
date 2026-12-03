@@ -988,7 +988,16 @@ pub async fn reconcile_pool(
         store.list_members(&namespace, &pool_name).await?,
         current_rv,
     );
-    let plan = plan_pool(pool.spec.min_ready, pool.spec.max_ready, &members);
+    let mut plan = plan_pool(pool.spec.min_ready, pool.spec.max_ready, &members);
+    // A `Running` member that already has a `deletionTimestamp` (capacity-evicted,
+    // not yet `Terminating`) is on its way out; a trim must not re-delete it
+    // with background propagation (issue #112).
+    plan.delete.retain(|name| {
+        !members
+            .ready
+            .iter()
+            .any(|m| m.metadata.deletion_timestamp.is_some() && m.name_any() == *name)
+    });
 
     // Resume-unschedulable design B4: while a sandbox this pool owns (claimed
     // ones included) waits with `AwaitingCapacity=True`, a refill would take the
@@ -1891,6 +1900,22 @@ mod tests {
             .find(|e| e.reason == "ReapedFailed")
             .expect("a ReapedFailed event is published");
         assert!(reap.note.contains("Reaped 1 "), "note: {}", reap.note);
+    }
+
+    /// Issue #112: the ceiling trim must not re-delete a `Running` member that
+    /// is already being deleted (an evicted member before it turns `Terminating`).
+    #[tokio::test]
+    async fn trim_skips_running_members_already_being_deleted() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        for n in ["sbx-p-0", "sbx-p-1", "sbx-p-2"] {
+            store.insert_member(deleting(member(n, "p", SandboxPhase::Running)));
+        }
+
+        reconcile_pool(&pool("p", 1, 1), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert!(store.deleted.lock().expect("poisoned").is_empty());
     }
 
     /// Issue #112: when every terminal member is already being deleted, there
