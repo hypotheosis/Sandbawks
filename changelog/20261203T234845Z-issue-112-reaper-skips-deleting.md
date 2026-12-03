@@ -11,7 +11,8 @@ within about a second.
 
 `reconcile_pool` (`crates/sandbawks-controller/src/warm_pool.rs`) now skips
 members that already carry a `deletionTimestamp` in the `Failed`/`Terminating`
-reap, the version-stale eviction and the legacy paused reclaim. The
+reap, the version-stale eviction, the legacy paused reclaim and the ceiling trim of
+`Running` members. The
 `ReapedFailed`, `EvictedVersionStale` and `ReclaimedStale` events and the
 `deleted` metric count only members actually deleted this pass.
 

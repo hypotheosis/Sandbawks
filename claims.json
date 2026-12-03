@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 585,
+  "next_claim_seq": 599,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "a4d69e7531c9f608da48e34263557339322f39973e2e7866e6cf758bcc357560"
+    "mac": "d3932725109248591cff61a46511742b8e9e8194d9d5b5e4fdc84da3d5ddcecf"
   },
-  "next_evidence_seq": 863,
+  "next_evidence_seq": 886,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "b82bdb9ea6c99b858065c1601408ac55a82a6d9bc904c4c157b962511a2c191b"
+    "mac": "0260dcf32ed8ccaae45617f5e17d4e99bf3a5d76fc22419707be4a591026ee57"
   },
   "claims": [
     {
@@ -44117,6 +44117,1105 @@
       "seal": {
         "by": "server",
         "mac": "348a473eb850234f5fda972bc7e6097e419e94b16a964ca165a94f1ee870696b"
+      }
+    },
+    {
+      "id": "CLM-0585",
+      "statement": "Issue #112: the warm-pool reaper no longer re-deletes Sandboxes that already have a deletionTimestamp, so capacity eviction's foreground delete is not stripped and the one-in-flight gate holds.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/Sandbawks/issues/112 (Proposed fix, first bullet)",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0876",
+          "kind": "analysis",
+          "locator": "children of CLM-0585",
+          "summary": "The reap path (the one in the reported timeline) is fixed and tested, with the event count correct. The sibling requirement for other pool-side delete paths is refuted for the plan.delete ceiling trim, which can still background-delete a Running-phase member that already carries a deletionTimestamp.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-03T23:52:03.002432282Z",
+          "seal": {
+            "by": "server",
+            "mac": "c21bb5ab72e966358536f46c0dddd97387bd97f7a4b468c9786755d663370ccd"
+          }
+        },
+        {
+          "id": "EVD-0881",
+          "kind": "analysis",
+          "locator": "children of CLM-0585",
+          "summary": "Re-audit at 9831271: the reap path (CLM-0586), event count (CLM-0587) and the other delete paths including the plan.delete trim (CLM-0588) are all supported, so no Failed/Terminating, stale, version-stale or Running-but-deleting member is background-deleted by the pool reconcile.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T23:53:50.165963017Z",
+          "seal": {
+            "by": "server",
+            "mac": "2be1da2a49ba13c267e493cdabf742a54998b6fd3719a5233aa401204fa2cc4f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The reaper path is fixed, but the child covering the other delete paths is refuted (plan.delete trim). Fix: close the plan.delete trim gap described on the other-delete-paths claim, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0876"
+          ],
+          "recorded_at": "2026-12-03T23:52:21.077414202Z",
+          "seal": {
+            "by": "server",
+            "mac": "92816b752abb04773fad6a4df76b51a8961a10d0a96f1fa742905cceca5d86e4"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All three children are supported at head 9831271.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0881"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.276017136Z",
+          "seal": {
+            "by": "server",
+            "mac": "45bd299208b2f8ac2267d395c4f6fa3c1b2ec5342b14b04894bca494e956c2ce"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:54:06.276017136Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ca42b29726391d6f4def84f043e7b3e9666bd6b9e03e282ef3ac3ef11977adc"
+      }
+    },
+    {
+      "id": "CLM-0586",
+      "statement": "reconcile_pool's Failed/Terminating reap loop skips members with a deletionTimestamp and still deletes members without one.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #112 requirement: members without one are still reaped",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/src/warm_pool.rs",
+        "lines": {
+          "start": 1065,
+          "end": 1075
+        },
+        "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+      },
+      "derived_from": [
+        "CLM-0585"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0863",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:344-353,1072-1075",
+          "summary": "The reap loop iterates not_deleting(&members.failed), which filters on deletion_timestamp.is_none(); members without a timestamp stay in the list and are deleted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1062,
+                "end": 1075
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.568931113Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0bd6fc8370d34ccfe5357d2e0e7557892b71061f5cc0141fa2d19471ae54d62"
+          }
+        },
+        {
+          "id": "EVD-0864",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::reap_skips_members_already_being_deleted",
+          "summary": "With two deleting terminal members (Terminating, Failed) and one plain Failed, the test asserts store.deleted == [\"sbx-f-0\"] exactly. Passed in my rerun (27 passed, 0 failed for the warm_pool filter). With not_deleting temporarily made a no-op filter, this test FAILED (change reverted, tree clean).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1863,
+                "end": 1896
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.615297699Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1ea5da849dd0a97200980f63f28efdb747d9dcbfdd95fd87a42ab68ed9229c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code filters on deletionTimestamp and the test asserts only the plain Failed member is deleted; it fails when the filter is removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0863",
+            "EVD-0864"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.740628994Z",
+          "seal": {
+            "by": "server",
+            "mac": "05006361a7a3e106c1be0ab807ce013ae3ec68fbd44024616266e078b4664e99"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:52:20.740628994Z",
+      "seal": {
+        "by": "server",
+        "mac": "d7d04ae00b082f53a1acedcb4c07115abd19934c42035a6b4952e3625b94b9b1"
+      }
+    },
+    {
+      "id": "CLM-0587",
+      "statement": "The ReapedFailed event is published only when at least one member was actually deleted, and its count equals the number deleted this pass.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #112 requirement: ReapedFailed event counts only members actually deleted",
+      "derived_from": [
+        "CLM-0585"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0865",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:1085-1100",
+          "summary": "The ReapedFailed event is guarded by !reap.is_empty() and formats reap.len(); reap is the same filtered list that is deleted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1085,
+                "end": 1100
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.655567775Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c2751324dd4a8482896b2aa227236ae35883c0402281f9e05459d866a69ad16"
+          }
+        },
+        {
+          "id": "EVD-0866",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::reap_",
+          "summary": "reap_skips_members_already_being_deleted asserts the ReapedFailed note contains \"Reaped 1 \" (one of three terminal members actually deleted); reap_emits_nothing_when_all_terminal_members_are_deleting asserts no ReapedFailed event. Both pass at HEAD and both fail with the filter neutralised.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1863,
+                "end": 1920
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.697703528Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc13b3ef73687c0886cc5782e2df5346675f8198d5a88e4bda0a4efed33bd115"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Event guard and count use the filtered list; two tests assert the count and the absence, and fail without the fix.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0865",
+            "EVD-0866"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.778327482Z",
+          "seal": {
+            "by": "server",
+            "mac": "920d3db0754e3cef3b9a8d04c798a22967e261969cb7cfecdcba9ac73b00cfc6"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:52:20.778327482Z",
+      "seal": {
+        "by": "server",
+        "mac": "d7a13b9522f1604f2c8dd04d87f95e02afe810c396a4f18dfc31264c87fe9af2"
+      }
+    },
+    {
+      "id": "CLM-0588",
+      "statement": "Every other pool-side delete path in reconcile_pool that can hit an evicted (deletionTimestamp-bearing) member skips it: the legacy paused reclaim, the version-stale eviction, and the plan.delete ceiling trim.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #112 requirement: other pool-side delete paths that can hit an evicted member should be treated the same",
+      "derived_from": [
+        "CLM-0585"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0867",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:1036-1056",
+          "summary": "Reclaim (1045) and version-stale eviction (1054) use not_deleting. The ceiling trim at 1038 still iterates plan.delete unfiltered.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1056
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.739676549Z",
+          "seal": {
+            "by": "server",
+            "mac": "f610fcc8f33a7fbbbdb34439e9ffc4f525ea7a8626173c2b0cd871745fbad5ee"
+          }
+        },
+        {
+          "id": "EVD-0868",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:244-262 (PoolMembers::bucket), 389-401 (plan_pool), 1038",
+          "summary": "bucket() buckets by phase only; a member with a deletionTimestamp whose phase is still Running (the window before its reconcile moves it to Terminating) lands in ready. plan_pool counts it in warm and may select it for plan.delete when warm > max_ready, and delete_sandbox then issues a background DELETE on it, the same finalizer-stripping call the issue describes. No deletionTimestamp filter exists on this path, so the requirement that other delete paths be treated the same is not met.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1040
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.780534197Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac7e33e8763cf017a4d367c03dd9d9c70f083bccbacac0af50536fa69c31d151"
+          }
+        },
+        {
+          "id": "EVD-0877",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:991-1000 at 9831271",
+          "summary": "plan.delete.retain drops every name matching a ready member with a deletionTimestamp, so the trim at the delete loop never names one. Reclaim and version-stale remain filtered by not_deleting. The deleted metric and trim event use the retained plan.delete.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 988,
+                "end": 1000
+              },
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:49.924815426Z",
+          "seal": {
+            "by": "server",
+            "mac": "792418e6620c2d84d2ccb6fa14c7b5c8a68a3e4bcf393fd44fa1a907f51b67d0"
+          }
+        },
+        {
+          "id": "EVD-0878",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::trim_skips_running_members_already_being_deleted",
+          "summary": "Three Running members all with a deletionTimestamp, pool max 1: the test asserts store.deleted is empty. Passed in my rerun (28 passed, 0 failed for the warm_pool filter). With the retain predicate replaced by false, the test FAILED at the assertion (reverted, tree clean).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1905,
+                "end": 1919
+              },
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:49.966644859Z",
+          "seal": {
+            "by": "server",
+            "mac": "d38d7adbd53d9e2557deb91d779535d831fb38dcf883c4bc7cb6c474554f8bf3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Reclaim and version-stale are covered, but the plan.delete trim at warm_pool.rs:1038 is not: bucket() puts a Running-phase member with a deletionTimestamp into ready, and plan_pool may select it when ready exceeds max_ready, so it gets a background delete. The reclaim and version-stale skips also have no test. Fix: filter deleting members out of members.ready (or out of plan_pool's candidate set and its warm count) so plan.delete never names a member with a deletionTimestamp, and add a test where a Running member with a deletionTimestamp sits over max_ready and is not deleted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0868"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.815815648Z",
+          "seal": {
+            "by": "server",
+            "mac": "5df6d0b770dee29b434f54719f5b4ebb57bcc628e71712232c0ee4f9763ba0f0"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 9831271 all three paths skip deleting members; the trim is covered by a test that fails when the guard is disabled. Supersedes the earlier refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0877",
+            "EVD-0878"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.242413323Z",
+          "seal": {
+            "by": "server",
+            "mac": "775a44aa5ddb36d4717223fd63c085dadb443eacfc79853df31e6a0d3fc82ac6"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:54:06.242413323Z",
+      "seal": {
+        "by": "server",
+        "mac": "e00689eac09f2f2706b7c88156133567be61c70ed054bb9ed68428223d188d85"
+      }
+    },
+    {
+      "id": "CLM-0589",
+      "statement": "PR body: the version-stale eviction and legacy paused reclaim skip members with a deletionTimestamp, and the EvictedVersionStale and ReclaimedStale events and the `deleted` metric count only members actually deleted.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"the `Failed`/`Terminating` reap, version-stale eviction and legacy paused reclaim skip members with a `deletionTimestamp`. The `ReapedFailed`, `EvictedVersionStale` and `ReclaimedStale` events and the `deleted` metric count only members actually deleted.\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0869",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:1045,1054,1118-1145,1283",
+          "summary": "reclaim and evict are not_deleting-filtered; ReclaimedStale and EvictedVersionStale events are guarded by and format reclaim/evict lengths; deleted metric = plan.delete.len() + reclaim.len() + evict.len() + reap.len(). Statement matches code. (No test exercises the reclaim/evict skip.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1043,
+                "end": 1056
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.819081128Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4e37cc875480930f6f3b1033c6a7de575d3d30ae54762e7a0e7e171a1565189"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code at the cited lines matches the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0869"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.855519742Z",
+          "seal": {
+            "by": "server",
+            "mac": "62b4cc703982aea0efc37d44168762b3974fec596ce1d6277265285864d7b7da"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:52:20.855519742Z",
+      "seal": {
+        "by": "server",
+        "mac": "d092170221a0af341cc4b029f782276789988a453cbc180afb7ef93d6a565b54"
+      }
+    },
+    {
+      "id": "CLM-0590",
+      "statement": "PR body: the plan.delete ceiling trim is unchanged and acts only on Running members.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Not changed: the `plan.delete` ceiling trim, which acts on `Running` members and was not part of the reported timeline.\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR body wording changed in the follow-up commit: the trim bullet no longer says the trim is unchanged. Superseded by a claim on the new wording.",
+        "retired_at": "2026-12-03T23:53:50.001382606Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0870",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- crates/sandbawks-controller/src/warm_pool.rs; warm_pool.rs:244-262",
+          "summary": "The diff does not touch the plan.delete loop (unchanged, true). plan.delete is drawn from members.ready, which bucket() fills with Running-phase members regardless of deletionTimestamp, so a Running member that is already being deleted can be in it. The PR body gives this as the reason the path is irrelevant but the omission is the gap the requirement names; the body does not say a deleting Running member can be trimmed.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1040
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.861998862Z",
+          "seal": {
+            "by": "server",
+            "mac": "36a9c8d21d135bd5f8fe00087942fcb07ecd5b6d93ba8722efbd8a86a162e582"
+          }
+        },
+        {
+          "id": "EVD-0875",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:1036-1040,389-401",
+          "summary": "The plan.delete loop is textually unchanged by the diff and plan_pool selects only from members.ready (Running phase).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1040
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:52:02.963816891Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2418b64cfc07927d0281ebb083d0194c1c0f4c7f0a6d415afbc4f9873380714"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Literally true: the loop is unchanged and draws from Running-phase members. Caveat in neutral evidence: those members can already be deleting, so the stated reason for leaving it alone is incomplete.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0875"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.892957369Z",
+          "seal": {
+            "by": "server",
+            "mac": "558943a15015174157f696f86497e6873b7733442277bef6d7c298daf8247d1a"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:53:50.001382606Z",
+      "seal": {
+        "by": "server",
+        "mac": "4c19e89f94e9f8a6408976ff048db703dfb5f1c18fcb0dee624abe0741be7a4d"
+      }
+    },
+    {
+      "id": "CLM-0591",
+      "statement": "PR body: two unit tests were added, one where a terminal member with a deletionTimestamp is not deleted and the event counts only the other, and one with no delete and no ReapedFailed event when all terminal members are already deleting; both fail without the fix.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Two unit tests: a terminal member with a `deletionTimestamp` is not deleted and the event counts only the other one; no delete and no `ReapedFailed` event when all terminal members are already deleting.\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR body now says three unit tests; superseded by a claim on the new wording.",
+        "retired_at": "2026-12-03T23:53:50.035022349Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0871",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::reap_ (with not_deleting neutralised, then restored)",
+          "summary": "Exactly two new tests (reap_skips_members_already_being_deleted at :1865, reap_emits_nothing_when_all_terminal_members_are_deleting at :1899) match the described scenarios. With the filter replaced by a no-op both FAILED while pre-existing reap_emits_warning_event passed; restored afterwards, git status clean.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1852,
+                "end": 1920
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.903859084Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba0f63ea48ed9ea7707ae83f62937c10ef2792abb3fd86d44ec68d626eba2443"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two matching tests exist, pass, and both fail with the fix neutralised.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0871"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.930420485Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddcf02df795de7a3060a51fb187c4b6bc1836d50d897a9c63ece25a71151233d"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:53:50.035022349Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0fc803964b3e295c2cf29f0f2e22cdd44a742977893dee27e6bf33b6bfa4db0"
+      }
+    },
+    {
+      "id": "CLM-0592",
+      "statement": "PR body: `just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed with 1359 tests passed and 0 failed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`just check` ... passed: 1359 tests passed, 0 failed.\"",
+      "derived_from": [],
+      "artifacts": [
+        "target/i112-logs/check.log"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR body now says 1360; the 1359 statement was refuted and is superseded by a claim on the new wording.",
+        "retired_at": "2026-12-03T23:54:34.952866241Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0872",
+          "kind": "log",
+          "locator": "target/i112-logs/check.log (fmt-check, clippy -D warnings, cargo test --workspace --all-targets; trailing \"done 0\")",
+          "summary": "Log shows the three recipe commands, clippy Finished with only manifest warnings (unused dependency, not lint failures), 76 \"test result\" lines each with 0 failed, 1359 \"test ... ok\" lines, no FAILED, final exit marker \"done 0\". I did not rerun the full workspace; I reran the warm_pool filter (27 passed, 0 failed) and cargo fmt --check (exit 0). The log's HEAD is not recorded in the log itself.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T23:51:55.941700411Z",
+          "seal": {
+            "by": "server",
+            "mac": "0843b11d43267c11e695ce567ebc621c0dac13b3f3c5e4defb488bca985c8f47"
+          }
+        },
+        {
+          "id": "EVD-0879",
+          "kind": "log",
+          "locator": "target/i112-logs/check2.log",
+          "summary": "The gate on HEAD 9831271 ran the same three commands (fmt-check, clippy -D warnings, test --workspace --all-targets), shows 1360 \"test ... ok\" lines, 0 FAILED, 0 test-result lines with failures, exit marker done 0. The PR body still says 1359, which describes the older check.log, not the head commit.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-03T23:53:50.098041869Z",
+          "seal": {
+            "by": "server",
+            "mac": "0889b30142f91d7f80e3ed0062692a70829acb9291ecd56ad45a94f347fc0f03"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The log shows all three recipe commands, 1359 passing tests, zero failures and a zero exit marker. I corroborated the warm_pool subset and fmt myself.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0872"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.966773478Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b6461f2b8fe5cfe770f22dcaaab3f9bec56df2e1080670ee5c06e0e05a321bf"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The PR body still states 1359 passed, but the gate on the head commit (check2.log) shows 1360. Fix: change the PR body's Validation line to \"1360 tests passed, 0 failed\" (target/i112-logs/check2.log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0879"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.308056893Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7f56358214247a930f70eee597d4c17a0a04c76b11b4384ed9e9e9eaf7cbc52"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:54:34.952866241Z",
+      "seal": {
+        "by": "server",
+        "mac": "918c3957f9338ff1d7270915fc10397507c580dea14b9d089966a6ea8a55c772"
+      }
+    },
+    {
+      "id": "CLM-0593",
+      "statement": "PR body: `just fmt` passed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`just fmt` passed\"",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR body fmt line was reworded to \"cargo fmt --all -- --check clean\"; superseded by a claim on the new wording.",
+        "retired_at": "2026-12-03T23:53:50.066362833Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0873",
+          "kind": "log",
+          "locator": "cargo fmt --all -- --check",
+          "summary": "Exits 0 at HEAD 983ccb9, so the workspace is formatted. That the `just fmt` command itself was run is not recorded anywhere I can read.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-03T23:51:55.977342372Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a5e33ac3ae64dc8a9c09d836119da5f43142eeed450b8c50ee0f205ffbd2b96"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The tree is formatted, but nothing records that `just fmt` was run. Fix: drop the line from the PR body or replace it with \"cargo fmt --all -- --check clean\", which the fmt-check step in check.log already shows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0873"
+          ],
+          "recorded_at": "2026-12-03T23:52:21.003775323Z",
+          "seal": {
+            "by": "server",
+            "mac": "760476b0fd7ac17a75fedc20d19dacf2fea014b5204bfb6732baedf1b8dd9beb"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:53:50.066362833Z",
+      "seal": {
+        "by": "server",
+        "mac": "9fc4d02b9ed26b3c8efaa6b48f0a70ec4f8699030c6aae36e22b14aed59bf1ed"
+      }
+    },
+    {
+      "id": "CLM-0594",
+      "statement": "PR body: the issue's defence-in-depth gate hardening and an end-to-end eviction/reconcile/resume test were not added, and the changelog note was added.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Changelog note.\" and \"Out of scope, possible follow-up ... No end-to-end test ... was added\"",
+      "derived_from": [],
+      "artifacts": [
+        "changelog/20261203T234845Z-issue-112-reaper-skips-deleting.md"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0874",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Diff is two files: the new changelog/20261203T234845Z-issue-112-reaper-skips-deleting.md and warm_pool.rs. No change to the eviction gate (reconcile.rs/store.rs untouched) and no end-to-end test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T234845Z-issue-112-reaper-skips-deleting.md",
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:56.018595251Z",
+          "seal": {
+            "by": "server",
+            "mac": "5be2fce638423251abeaa4d65957da331ccd83da5762e1cc98785196e9d361fd"
+          }
+        },
+        {
+          "id": "EVD-0880",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD (9831271)",
+          "summary": "At head the diff still adds the changelog note and changes only warm_pool.rs besides it; reconcile.rs and store.rs untouched, no end-to-end test. The changelog note does not mention the trim change (not claimed by the PR body).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T234845Z-issue-112-reaper-skips-deleting.md",
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:50.133255968Z",
+          "seal": {
+            "by": "server",
+            "mac": "12e97ebf3368055a6a595ee31a1f4cd5878abbaead87290898d0ad1b9abdb780"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff contains the changelog note and the reaper change only; no gate or e2e test change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0874"
+          ],
+          "recorded_at": "2026-12-03T23:52:21.040528447Z",
+          "seal": {
+            "by": "server",
+            "mac": "06819d3eaebbc65e351f0744f8bcc9cca5277ba22360cdcb742064cb7e39c67b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0880"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.339547278Z",
+          "seal": {
+            "by": "server",
+            "mac": "12fbf6d89f0aec94bc45b3c9716406cd9d968b16310add3dc0728fce193b3d22"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:54:06.339547278Z",
+      "seal": {
+        "by": "server",
+        "mac": "30b2fd44d1b531575199e593497bbaa1766ad34b3dbabc421b056fd5772fc62c"
+      }
+    },
+    {
+      "id": "CLM-0595",
+      "statement": "PR body: the plan.delete ceiling trim also drops Running members that already have a deletionTimestamp, with a test.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"The `plan.delete` ceiling trim also drops `Running` members that already have a `deletionTimestamp` (an evicted member before its own reconcile marks it `Terminating`), with a test.\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0882",
+          "kind": "test",
+          "locator": "warm_pool.rs:991-1000; cargo test -p sandbawks-controller warm_pool::tests::trim_skips_running_members_already_being_deleted",
+          "summary": "retain removes plan.delete names of ready members with a deletionTimestamp; the test passes and fails when the predicate is disabled.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 988,
+                "end": 1000
+              },
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:56.551602144Z",
+          "seal": {
+            "by": "server",
+            "mac": "322085cccb5cdc1765a8dd28e2ff3f9be1c18456a2708bae2f9b6f52d44ca0e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and test match the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0882"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.371084134Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc37da5dcaba9b23f0ea4c88a360594047af4f76f086f0543dcf9312c6d31d1c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:53:50.200020532Z",
+      "updated_at": "2026-12-03T23:54:06.371084134Z",
+      "seal": {
+        "by": "server",
+        "mac": "78ae2c191baee8318d7ec0b1c8fd5c0086d9b2adba452b01510692a075e7a055"
+      }
+    },
+    {
+      "id": "CLM-0596",
+      "statement": "PR body: three unit tests were added (reap skip, no event when all deleting, trim skip) and each fails without its fix.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Three unit tests (reap skip, no event when all deleting, trim skip)\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0883",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::{reap_skips_members_already_being_deleted,reap_emits_nothing_when_all_terminal_members_are_deleting,trim_skips_running_members_already_being_deleted}",
+          "summary": "Exactly three new tests exist (warm_pool.rs:1865, 1905, 1918 region); all pass at head (28 passed in the warm_pool filter); each FAILED when its guard was neutralised (reap pair earlier at 983ccb9, trim test at 9831271).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1862,
+                "end": 1936
+              },
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:56.593377206Z",
+          "seal": {
+            "by": "server",
+            "mac": "033b35443da898233d204a1701f3cf195a7f3ca702c1b04892f5ce70943a1c91"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Three tests exist, pass, and each fails without its guard.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0883"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.414414902Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a5aa59f30fbd059a7a48787235d6ba3a7522dccd2860f97f154c7d0e26a89b7"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:53:50.200020532Z",
+      "updated_at": "2026-12-03T23:54:06.414414902Z",
+      "seal": {
+        "by": "server",
+        "mac": "372159af0a1b3c89862a360fa1d651531bf575f9a74072463a2ffe5450e16314"
+      }
+    },
+    {
+      "id": "CLM-0597",
+      "statement": "PR body: `cargo fmt --all -- --check` is clean.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: \"`cargo fmt --all -- --check` clean (via `just check`)\"",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0884",
+          "kind": "log",
+          "locator": "cargo fmt --all -- --check; target/i112-logs/check2.log line 1",
+          "summary": "cargo fmt --all -- --check exits 0 at 9831271 (my run), and check2.log's fmt-check step precedes clippy and tests, which ran.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T23:53:56.630762583Z",
+          "seal": {
+            "by": "server",
+            "mac": "da4632292431ab9d925a8deee2cf0bf50460987e81d81ec4a8d7b092d192a65f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "fmt --check exits 0 at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0884"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.451517527Z",
+          "seal": {
+            "by": "server",
+            "mac": "11a94ce38be7c1ae7c0b2107acfc9de07d54ebc9f54a7ee34dd1392ea0e52771"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:53:50.200020532Z",
+      "updated_at": "2026-12-03T23:54:06.451517527Z",
+      "seal": {
+        "by": "server",
+        "mac": "620f1ac5c62810f79f0141bc5290e0bff72b6ddc518de5295e7da032eba08c23"
+      }
+    },
+    {
+      "id": "CLM-0598",
+      "statement": "PR body: `just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed with 1360 tests passed and 0 failed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed: 1360 tests passed, 0 failed.\"",
+      "derived_from": [],
+      "artifacts": [
+        "target/i112-logs/check2.log"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0885",
+          "kind": "log",
+          "locator": "target/i112-logs/check2.log",
+          "summary": "Log opens with the fmt-check and clippy -D warnings commands, then cargo test --workspace --all-targets. It has 1360 \"test ... ok\" lines, 76 \"test result\" lines all with 0 failed, 0 FAILED, no \"error\" lines, and ends after the last test binary. Correction to my earlier note: unlike check.log, check2.log has no trailing \"done 0\" marker, so the exit code is not recorded; completion is inferred from the log being whole. I reran the warm_pool subset (28 passed) and fmt --check (exit 0) at 9831271.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T23:54:38.237761270Z",
+          "seal": {
+            "by": "server",
+            "mac": "36a4a3b266c49a2e605d114cd582f64a71753aa6041dd34b2ffbf419cd39e878"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check2.log shows 1360 passing tests and no failures, with fmt-check and clippy steps before them and no error lines. No exit-code marker, but the log is complete and a failing clippy or fmt step would have stopped before the tests ran.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0885"
+          ],
+          "recorded_at": "2026-12-03T23:54:42.882968263Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4175d2aa8fafa06b183af564add40ec75d5efa89776cf4eabe53faf37de0b42"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:54:34.990802730Z",
+      "updated_at": "2026-12-03T23:54:42.882968263Z",
+      "seal": {
+        "by": "server",
+        "mac": "a89e58e6718b0a6dad651938d90211d571c586546b79d0f38c4882c40c31e19d"
       }
     }
   ]
