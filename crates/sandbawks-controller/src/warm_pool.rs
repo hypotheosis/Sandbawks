@@ -1902,6 +1902,116 @@ mod tests {
         assert!(reap.note.contains("Reaped 1 "), "note: {}", reap.note);
     }
 
+    /// Defaults whose template `resourceVersion` is known, so an unannotated
+    /// `Running` member buckets as version-stale (issue #397).
+    fn versioned_defaults() -> WarmSandboxDefaults {
+        let mut d = resolved_defaults();
+        d.template_resource_version = Some("2".to_owned());
+        d
+    }
+
+    /// Notes of the events published with `reason`.
+    fn event_notes(store: &FakeWarmPoolStore, reason: &str) -> Vec<String> {
+        store
+            .events
+            .lock()
+            .expect("poisoned")
+            .iter()
+            .filter(|e| e.reason == reason)
+            .map(|e| e.note.clone())
+            .collect()
+    }
+
+    /// Issue #112: the legacy `Paused` reclaim skips a member already being
+    /// deleted, and its event counts only the member actually deleted.
+    #[tokio::test]
+    async fn reclaim_skips_members_already_being_deleted() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        store.insert_member(deleting(member(
+            "sbx-paused-gone",
+            "p",
+            SandboxPhase::Paused,
+        )));
+        store.insert_member(member("sbx-paused-live", "p", SandboxPhase::Paused));
+
+        reconcile_pool(&pool("p", 1, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert_eq!(
+            *store.deleted.lock().expect("poisoned"),
+            vec!["sbx-paused-live".to_owned()]
+        );
+        let notes = event_notes(&store, "ReclaimedStale");
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("Reclaimed 1 "), "note: {}", notes[0]);
+    }
+
+    /// Issue #112: with only deleting legacy members there is nothing to
+    /// reclaim: no delete and no `ReclaimedStale` event.
+    #[tokio::test]
+    async fn reclaim_emits_nothing_when_all_legacy_members_are_deleting() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        store.insert_member(deleting(member(
+            "sbx-paused-gone",
+            "p",
+            SandboxPhase::Pausing,
+        )));
+
+        reconcile_pool(&pool("p", 1, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert!(store.deleted.lock().expect("poisoned").is_empty());
+        assert!(event_notes(&store, "ReclaimedStale").is_empty());
+    }
+
+    /// Issue #112: version-stale eviction skips a member already being
+    /// deleted, and its event counts only the member actually deleted.
+    #[tokio::test]
+    async fn version_stale_eviction_skips_members_already_being_deleted() {
+        let store = FakeWarmPoolStore::new().with_defaults(versioned_defaults());
+        store.insert_member(deleting(member(
+            "sbx-stale-gone",
+            "p",
+            SandboxPhase::Running,
+        )));
+        store.insert_member(member("sbx-stale-live", "p", SandboxPhase::Running));
+
+        reconcile_pool(&pool("p", 0, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert_eq!(
+            *store.deleted.lock().expect("poisoned"),
+            vec!["sbx-stale-live".to_owned()]
+        );
+        let notes = event_notes(&store, "EvictedVersionStale");
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("Evicted 1 "), "note: {}", notes[0]);
+    }
+
+    /// Issue #112: with only deleting version-stale members there is nothing
+    /// to evict: no delete and no `EvictedVersionStale` event.
+    #[tokio::test]
+    async fn version_stale_eviction_emits_nothing_when_all_are_deleting() {
+        let store = FakeWarmPoolStore::new().with_defaults(versioned_defaults());
+        store.insert_member(deleting(member(
+            "sbx-stale-gone",
+            "p",
+            SandboxPhase::Running,
+        )));
+
+        reconcile_pool(&pool("p", 0, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert!(store.deleted.lock().expect("poisoned").is_empty());
+        assert!(event_notes(&store, "EvictedVersionStale").is_empty());
+    }
+
     /// Issue #112: the ceiling trim must not re-delete a `Running` member that
     /// is already being deleted (an evicted member before it turns `Terminating`).
     #[tokio::test]
