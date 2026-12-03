@@ -183,8 +183,10 @@ controller:
     # refills while the resume waits).
     evictionGraceSeconds: 10
     # `SANDBAWKS_RESUME_READY_DEADLINE_SECS` — how long a *scheduled* restore Pod
-    # may stay not-Ready before the recovery loop treats the restore as wedged
-    # and recreates it. The kind smoke tunes this down so the bounded-recovery
+    # may stay not-Ready before the
+    # recovery loop treats the restore as wedged and recreates it. It counts from
+    # when the Pod was bound to a node; time spent unbound is bounded by the
+    # schedule deadline instead. The kind smoke tunes this down so the bounded-recovery
     # path is exercised inside the resume wait budget.
     readyDeadlineSeconds: 120
     # `SANDBAWKS_RESUME_MAX_RESTARTS` — cap on restore-Pod recreations before the

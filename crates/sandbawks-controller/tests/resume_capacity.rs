@@ -144,6 +144,8 @@ async fn filesystem_resume_stamps_resume_last_attempt_and_resets_count() {
         phase: SandboxPhase::Paused,
         // Stale count left by an earlier resume cycle.
         resume_restart_count: 3,
+        // Bound stamp left by an earlier attempt (issue #113).
+        resume_bound_at: Some(FAR_PAST.to_owned()),
         ..SandboxStatus::default()
     });
     store.insert(s);
@@ -169,6 +171,10 @@ async fn filesystem_resume_stamps_resume_last_attempt_and_resets_count() {
     assert_eq!(
         st.resume_restart_count, 0,
         "a fresh resume resets the budget"
+    );
+    assert_eq!(
+        st.resume_bound_at, None,
+        "a new attempt clears the previous attempt's bound stamp"
     );
 }
 

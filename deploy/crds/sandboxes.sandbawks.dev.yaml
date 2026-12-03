@@ -600,6 +600,10 @@ spec:
                 description: Local filesystem path on the staging node where a `Stage` `SnapshotJob` materialized the snapshot's parts, copied from the completing job's [`crate::SnapshotJobStatus::local_path`] (Plan 07 T9). The controller threads this into the restore Pod's `io.sandbawks/restore-image-path` annotation so the `containerd-shim` performs a start-time `runsc restore` from it — the sandbox is born restored rather than restored after boot. Set on the `(Resuming, StageComplete)` edge and consumed by `Action::CreateRestorePod`.
                 nullable: true
                 type: string
+              resumeBoundAt:
+                description: 'RFC 3339 instant the controller first saw the current resume Pod bound to a node (issue #113). The readiness deadline (`controller.restore.readyDeadlineSeconds`) measures from it, so time spent unbound (capacity wait, eviction grace) never counts against it; the schedule deadline bounds that time. `None` until the Pod is seen bound, and for resumes written by a controller predating this field, in which case the deadline measures from [`Self::resume_last_attempt`]. Cleared whenever [`Self::resume_last_attempt`] is re-stamped, on promotion to `Running` and on re-park.'
+                nullable: true
+                type: string
               resumeLastAttempt:
                 description: |-
                   RFC 3339 timestamp of the most recent restore-Pod (re)creation attempt for the current resume — the anchor the recovery loop's capped exponential backoff measures its delay from (epic #484), and an observability breadcrumb for how long a `Resuming` Sandbox has been retrying. `None` until the first attempt is stamped.

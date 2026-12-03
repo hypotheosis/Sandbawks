@@ -2702,6 +2702,8 @@ async fn restore_pod_not_ready_past_readiness_deadline_recreates() {
     let mut s = resuming_mid_restore("sbx-1", 0);
     // Staging already happened: a node is recorded and no Stage job is in flight.
     s.status.as_mut().unwrap().assigned_node = Some("node-a".into());
+    // Bound long ago (issue #113: the readiness clock counts from binding).
+    s.status.as_mut().unwrap().resume_bound_at = Some(FAR_PAST.to_owned());
     store.insert(s);
     // Pod schedules (so node-discovery would be satisfied) but never becomes
     // Ready, and is not terminal — exactly a wedged restore.
