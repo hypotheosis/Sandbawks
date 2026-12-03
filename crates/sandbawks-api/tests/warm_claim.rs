@@ -36,6 +36,8 @@ fn running(name: &str) -> Sandbox {
                 cpu: "1".parse().unwrap(),
                 memory: "1Gi".parse().unwrap(),
                 ephemeral_storage: None,
+                cpu_limit: None,
+                memory_limit: None,
             },
             timeout_seconds: 0,
             auto_pause: true,

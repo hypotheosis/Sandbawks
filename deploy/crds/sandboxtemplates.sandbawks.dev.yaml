@@ -67,10 +67,18 @@ spec:
                 properties:
                   cpu:
                     type: string
+                  cpuLimit:
+                    description: 'CPU limit when it differs from `cpu` (`none`: no limit). Absent: equals `cpu`.'
+                    nullable: true
+                    type: string
                   ephemeralStorage:
                     nullable: true
                     type: string
                   memory:
+                    type: string
+                  memoryLimit:
+                    description: 'Memory limit when it differs from `memory` (`none`: no limit). Absent: equals `memory`.'
+                    nullable: true
                     type: string
                 required:
                 - cpu

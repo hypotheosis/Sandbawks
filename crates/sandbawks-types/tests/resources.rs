@@ -36,6 +36,8 @@ fn resource_requests_yaml_roundtrip() {
         cpu: "2".parse().unwrap(),
         memory: "2Gi".parse().unwrap(),
         ephemeral_storage: Some("10Gi".parse().unwrap()),
+        cpu_limit: None,
+        memory_limit: None,
     };
     let yaml = serde_yaml::to_string(&r).unwrap();
     let back: ResourceRequests = serde_yaml::from_str(&yaml).unwrap();

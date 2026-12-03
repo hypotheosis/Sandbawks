@@ -795,6 +795,8 @@ fn body_to_sandbox(body: CreateSandboxBody) -> Sandbox {
                 cpu,
                 memory,
                 ephemeral_storage: None,
+                cpu_limit: None,
+                memory_limit: None,
             },
             timeout_seconds: body.timeout,
             auto_pause: true,
@@ -1005,6 +1007,30 @@ fn admit_persistence_mode(
 ///
 /// Returns [`AppError::bad_request`] with code
 /// `unsupported_container_security_context`.
+/// Reject a template's resource limits at admission when the sandbox's
+/// resolved runtime class and persistence mode can't honor them, or a limit is
+/// below its request ([`sandbawks_types::ResourceRequests::validate_limits`]).
+///
+/// # Errors
+///
+/// Returns [`AppError::bad_request`] with code `invalid_resource_limits`,
+/// naming the template.
+fn admit_resource_limits(
+    resources: &sandbawks_types::ResourceRequests,
+    runtime_class_name: Option<&str>,
+    persistence: PersistenceMode,
+    template: &str,
+) -> Result<(), AppError> {
+    resources
+        .validate_limits(runtime_class_name, persistence)
+        .map_err(|e| {
+            AppError::bad_request(
+                "invalid_resource_limits",
+                format!("SandboxTemplate {template:?}: {e}"),
+            )
+        })
+}
+
 fn admit_container_security_context(
     csc: Option<&sandbawks_types::ContainerSecurityContext>,
     runtime_class_name: Option<&str>,
@@ -1155,6 +1181,22 @@ async fn create_sandbox(
                     .as_deref()
                     .is_some_and(|vcts| !vcts.is_empty()),
                 sandbox.spec.runtime_class_name.as_deref(),
+            )?;
+            // Limits apart from requests (`cpuLimit` / `memoryLimit`): the same
+            // rules the controller re-checks at pod-input resolution.
+            admit_resource_limits(
+                &sandbox.spec.resources,
+                sandbox.spec.runtime_class_name.as_deref(),
+                sandbawks_types::resolve_effective_persistence_mode(
+                    sandbox.spec.persistence_mode,
+                    template.spec.persistence_mode,
+                    template
+                        .spec
+                        .volume_claim_templates
+                        .as_deref()
+                        .is_some_and(|vcts| !vcts.is_empty()),
+                ),
+                &sandbox.spec.template_ref,
             )?;
             // Same admission for the template's container securityContext
             // (issue #61): `privileged` / non-default capability adds are
@@ -1853,5 +1895,43 @@ mod tests {
         // snapshot (default) on gVisor and the cluster default — unchanged paths.
         assert!(admit_persistence_mode(None, None, false, Some("gvisor")).is_ok());
         assert!(admit_persistence_mode(None, None, false, None).is_ok());
+    }
+
+    #[test]
+    fn resource_limits_admission_names_the_template() {
+        let mut resources = sandbawks_types::ResourceRequests {
+            cpu: "1".parse().unwrap(),
+            memory: "8Gi".parse().unwrap(),
+            ephemeral_storage: None,
+            cpu_limit: Some("none".parse().unwrap()),
+            memory_limit: Some("24Gi".parse().unwrap()),
+        };
+        assert!(admit_resource_limits(
+            &resources,
+            Some("nvidia"),
+            PersistenceMode::Filesystem,
+            "gpu"
+        )
+        .is_ok());
+        let err = admit_resource_limits(
+            &resources,
+            Some("gvisor"),
+            PersistenceMode::Filesystem,
+            "gpu",
+        )
+        .unwrap_err();
+        assert!(
+            format!("{err:?}").contains("invalid_resource_limits")
+                && format!("{err:?}").contains("gpu"),
+            "{err:?}"
+        );
+        resources.memory_limit = Some("4Gi".parse().unwrap());
+        assert!(admit_resource_limits(
+            &resources,
+            Some("nvidia"),
+            PersistenceMode::Filesystem,
+            "gpu"
+        )
+        .is_err());
     }
 }

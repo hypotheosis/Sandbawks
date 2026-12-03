@@ -60,9 +60,11 @@ Pod's ephemeral-storage limit.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `cpu` | string | Yes | CPU limit, as a Kubernetes quantity. |
-| `memory` | string | Yes | Memory limit, as a Kubernetes quantity. |
+| `cpu` | string | Yes | CPU request, as a Kubernetes quantity. Also the CPU limit unless `cpuLimit` is set. |
+| `memory` | string | Yes | Memory request, as a Kubernetes quantity. Also the memory limit unless `memoryLimit` is set. |
 | `ephemeralStorage` | string | No | Ephemeral-storage limit, as a Kubernetes quantity. |
+| `cpuLimit` | string | No | CPU limit when it differs from `cpu`: a Kubernetes quantity, or `none` for no limit. Can't be lower than `cpu`. Refused for a gVisor sandbox in `Snapshot` persistence. |
+| `memoryLimit` | string | No | Memory limit when it differs from `memory`: a Kubernetes quantity, or `none` for no limit. Can't be lower than `memory`. A value that differs from `memory` is accepted only on a non-gVisor runtime class in `Filesystem` persistence. Memory above the request is best-effort: the kubelet and the kernel can reclaim it by eviction or an out-of-memory kill when the node runs short. |
 
 ### Idle timeout
 

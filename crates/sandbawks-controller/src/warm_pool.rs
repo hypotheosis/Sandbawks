@@ -111,6 +111,8 @@ fn placeholder_resources() -> ResourceRequests {
         cpu: "1".parse().expect("hardcoded cpu quantity is valid"),
         memory: "1Gi".parse().expect("hardcoded memory quantity is valid"),
         ephemeral_storage: None,
+        cpu_limit: None,
+        memory_limit: None,
     }
 }
 
@@ -1918,6 +1920,8 @@ mod tests {
                     cpu: "1".parse().expect("valid cpu quantity"),
                     memory: "1Gi".parse().expect("valid memory quantity"),
                     ephemeral_storage: None,
+                    cpu_limit: None,
+                    memory_limit: None,
                 },
                 envd_image: None,
                 default_timeout_seconds: 60,

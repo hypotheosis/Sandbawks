@@ -628,6 +628,8 @@ mod tests {
                 cpu,
                 memory,
                 ephemeral_storage: None,
+                cpu_limit: None,
+                memory_limit: None,
             },
             timeout_seconds: 60,
             auto_pause: false,

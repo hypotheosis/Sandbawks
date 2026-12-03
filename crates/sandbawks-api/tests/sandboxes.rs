@@ -538,6 +538,8 @@ fn paused_sandbox(name: &str, created_ago: chrono::Duration, timeout_seconds: u3
                 cpu: "1".parse().unwrap(),
                 memory: "1Gi".parse().unwrap(),
                 ephemeral_storage: None,
+                cpu_limit: None,
+                memory_limit: None,
             },
             timeout_seconds,
             auto_pause: true,

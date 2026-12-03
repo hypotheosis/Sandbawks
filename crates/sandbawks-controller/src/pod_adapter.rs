@@ -1650,12 +1650,32 @@ impl PodAdapter {
         } else {
             Quantity(sandbox.spec.resources.memory.to_string())
         };
+        // Limits default to the requests; `cpuLimit` / `memoryLimit` raise them or,
+        // with `none`, drop them (the container then shares the node's spare
+        // CPU / memory).
+        let cpu_limit = match &sandbox.spec.resources.cpu_limit {
+            None => Some(cpu.clone()),
+            Some(limit) => limit.quantity().map(|q| Quantity(q.to_string())),
+        };
+        // A memory limit apart from the request is only admitted on non-gVisor
+        // runtimes (`ResourceRequests::validate_limits`); under gVisor it can only
+        // equal the request, so the request (relocate budget included) is the limit.
+        let memory_limit = match &sandbox.spec.resources.memory_limit {
+            Some(limit) if !uses_gvisor_capture => {
+                limit.quantity().map(|q| Quantity(q.to_string()))
+            }
+            _ => Some(memory.clone()),
+        };
         let mut requests = BTreeMap::new();
-        requests.insert("cpu".into(), cpu.clone());
-        requests.insert("memory".into(), memory.clone());
+        requests.insert("cpu".into(), cpu);
+        requests.insert("memory".into(), memory);
         let mut limits = BTreeMap::new();
-        limits.insert("cpu".into(), cpu);
-        limits.insert("memory".into(), memory);
+        if let Some(cpu_limit) = cpu_limit {
+            limits.insert("cpu".into(), cpu_limit);
+        }
+        if let Some(memory_limit) = memory_limit {
+            limits.insert("memory".into(), memory_limit);
+        }
         if let Some(eph) = &sandbox.spec.resources.ephemeral_storage {
             limits.insert("ephemeral-storage".into(), Quantity(eph.to_string()));
         }
@@ -3501,6 +3521,8 @@ mod tests {
                     cpu: "1".parse().expect("valid cpu"),
                     memory: "1Gi".parse().expect("valid memory"),
                     ephemeral_storage: None,
+                    cpu_limit: None,
+                    memory_limit: None,
                 },
                 timeout_seconds: 60,
                 auto_pause: false,
@@ -3955,6 +3977,8 @@ mod tests {
                     cpu: "1".parse().expect("valid cpu"),
                     memory: "1Gi".parse().expect("valid memory"),
                     ephemeral_storage: None,
+                    cpu_limit: None,
+                    memory_limit: None,
                 },
                 timeout_seconds: 60,
                 auto_pause: false,
@@ -4554,6 +4578,82 @@ mod tests {
                 "{kind} memory must be the customer request plus the relocate budget"
             );
         }
+    }
+
+    /// `cpuLimit: none` drops only the CPU limit; the requests stay what the
+    /// scheduler reserves. Under gVisor the memory limit stays the request,
+    /// relocate budget included, whatever `memoryLimit` says (admission refuses
+    /// one that differs).
+    #[test]
+    fn cpu_limit_none_drops_only_the_cpu_limit() {
+        let mut sandbox = minimal_sandbox("sbx-limits");
+        sandbox.spec.resources.cpu_limit = Some("none".parse().unwrap());
+        sandbox.spec.resources.memory_limit = Some("1Gi".parse().unwrap());
+        let spec = PodAdapter::pod_spec_for(&sandbox, "img:latest", None)
+            .spec
+            .expect("pod spec");
+        let resources = spec.containers[0]
+            .resources
+            .as_ref()
+            .expect("container resources");
+        let requests = resources.requests.as_ref().expect("requests");
+        let limits = resources.limits.as_ref().expect("limits");
+        assert_eq!(
+            requests.get("cpu").map(|q| q.0.as_str()),
+            Some(sandbox.spec.resources.cpu.as_str())
+        );
+        assert!(
+            limits.get("cpu").is_none(),
+            "cpuLimit none must drop the CPU limit"
+        );
+        assert_eq!(limits.get("memory"), requests.get("memory"));
+    }
+
+    /// On a non-gVisor runtime a raised memory limit renders as written, without
+    /// the gVisor relocate budget.
+    #[test]
+    fn raised_memory_limit_on_non_gvisor_runtime() {
+        let mut sandbox = minimal_sandbox("sbx-raised");
+        sandbox.spec.runtime_class_name = Some("nvidia".into());
+        sandbox.spec.resources.memory_limit = Some("24Gi".parse().unwrap());
+        let spec = PodAdapter::pod_spec_for(&sandbox, "img:latest", None)
+            .spec
+            .expect("pod spec");
+        let resources = spec.containers[0]
+            .resources
+            .as_ref()
+            .expect("container resources");
+        let limits = resources.limits.as_ref().expect("limits");
+        assert_eq!(limits.get("memory").map(|q| q.0.as_str()), Some("24Gi"));
+        assert_eq!(
+            resources
+                .requests
+                .as_ref()
+                .and_then(|r| r.get("memory"))
+                .map(|q| q.0.as_str()),
+            Some(sandbox.spec.resources.memory.as_str())
+        );
+    }
+
+    /// A non-gVisor sandbox with `memoryLimit: none` carries no memory limit at all.
+    #[test]
+    fn memory_limit_none_drops_the_limit() {
+        let mut sandbox = minimal_sandbox("sbx-nolimit");
+        sandbox.spec.runtime_class_name = Some("nvidia".into());
+        sandbox.spec.resources.memory_limit = Some("none".parse().unwrap());
+        let spec = PodAdapter::pod_spec_for(&sandbox, "img:latest", None)
+            .spec
+            .expect("pod spec");
+        let limits = spec.containers[0]
+            .resources
+            .as_ref()
+            .and_then(|r| r.limits.as_ref())
+            .expect("limits");
+        assert!(limits.get("memory").is_none());
+        assert!(
+            limits.get("cpu").is_some(),
+            "an absent cpuLimit keeps the CPU limit equal to the request"
+        );
     }
 
     /// #594: a non-gVisor (Kata) sandbox must NOT carry the relocate env or its
@@ -5186,6 +5286,8 @@ mod tests {
                     cpu: "1".parse().expect("valid cpu"),
                     memory: "1Gi".parse().expect("valid memory"),
                     ephemeral_storage: None,
+                    cpu_limit: None,
+                    memory_limit: None,
                 },
                 timeout_seconds: 60,
                 auto_pause: false,

@@ -44,6 +44,8 @@ fn fixture_sandbox() -> Sandbox {
                 cpu: "1".parse().unwrap(),
                 memory: "1Gi".parse().unwrap(),
                 ephemeral_storage: None,
+                cpu_limit: None,
+                memory_limit: None,
             },
             timeout_seconds: 60,
             auto_pause: false,
@@ -757,6 +759,8 @@ fn pod_resources_mirror_sandbox_spec() {
         cpu: "2".parse().unwrap(),
         memory: "2048Mi".parse().unwrap(),
         ephemeral_storage: Some("256Mi".parse().unwrap()),
+        cpu_limit: None,
+        memory_limit: None,
     };
 
     let pod = PodAdapter::pod_spec_for(&sandbox, WORKLOAD_IMAGE, None);

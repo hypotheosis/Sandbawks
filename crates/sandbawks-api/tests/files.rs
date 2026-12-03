@@ -140,6 +140,8 @@ async fn signed_download_resolves_in_the_tokens_namespace() {
             cpu: "1".parse::<ResourceQuantity>().unwrap(),
             memory: "512Mi".parse::<ResourceQuantity>().unwrap(),
             ephemeral_storage: None,
+            cpu_limit: None,
+            memory_limit: None,
         },
         timeout_seconds: 60,
         auto_pause: false,

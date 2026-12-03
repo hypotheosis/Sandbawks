@@ -30,7 +30,10 @@ pub use labels::{
     ENVD_STAGED_LABEL, ENVD_STAGED_LABEL_VALUE, RUNSC_VERSION_LABEL, SANDBOX_NAME_LABEL,
 };
 pub use net::host_port;
-pub use resources::{ResourceQuantity, ResourceRequests};
+pub use resources::{
+    is_gvisor_runtime_class, InvalidResourceLimits, ResourceLimit, ResourceQuantity,
+    ResourceRequests,
+};
 pub use runtime::{
     noop_sink, noop_source, service_termination_grace_seconds, PodReadiness, PodRef,
     PodTerminationCause, RestorePlacement, RuntimeAdapter, RuntimeError, SnapshotManifest,

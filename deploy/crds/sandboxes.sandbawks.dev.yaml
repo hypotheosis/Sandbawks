@@ -162,14 +162,22 @@ spec:
                 description: |-
                   Per-sandbox resource budget.
 
-                  `cpu` and `memory` map directly onto a Pod's container `resources.limits`. `ephemeral_storage` maps to the Pod's ephemeral-storage limit (the snapshot delta of the sandbox's writable layer).
+                  `cpu` and `memory` are the Pod container's `resources.requests` (what the scheduler reserves) and, by default, also its `resources.limits`. `cpu_limit` / `memory_limit` set a different limit: a larger quantity lets the sandbox burst above what it reserves, and `none` removes the limit (CPU then shares every core on the node). `ephemeral_storage` maps to the Pod's ephemeral-storage limit (the snapshot delta of the sandbox's writable layer).
                 properties:
                   cpu:
+                    type: string
+                  cpuLimit:
+                    description: 'CPU limit when it differs from `cpu` (`none`: no limit). Absent: equals `cpu`.'
+                    nullable: true
                     type: string
                   ephemeralStorage:
                     nullable: true
                     type: string
                   memory:
+                    type: string
+                  memoryLimit:
+                    description: 'Memory limit when it differs from `memory` (`none`: no limit). Absent: equals `memory`.'
+                    nullable: true
                     type: string
                 required:
                 - cpu

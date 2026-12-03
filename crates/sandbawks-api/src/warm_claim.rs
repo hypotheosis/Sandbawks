@@ -698,6 +698,8 @@ fn blank_spec() -> SandboxSpec {
             cpu: "1".parse().expect("valid cpu"),
             memory: "1Gi".parse().expect("valid memory"),
             ephemeral_storage: None,
+            cpu_limit: None,
+            memory_limit: None,
         },
         timeout_seconds: 0,
         auto_pause: true,
