@@ -1709,7 +1709,9 @@ async fn filesystem_resuming_trigger(
     // as before.
     if let Some(pod_ref) = status.pod_ref.as_deref().and_then(parse_pod_ref) {
         match ctx.adapter.pod_scheduled_node(&pod_ref).await {
-            Ok(Some(_node)) => clear_awaiting_capacity(ctx, namespace, sandbox, name, now).await?,
+            Ok(Some(_node)) => {
+                clear_awaiting_capacity(ctx, namespace, sandbox, name, now).await?;
+            }
             Ok(None) => return unbound_resume_trigger(ctx, namespace, sandbox, name, now).await,
             Err(e) => {
                 tracing::debug!(
@@ -1725,7 +1727,10 @@ async fn filesystem_resuming_trigger(
     // (3) The Pod is bound but not yet promoted. Bound the withhold: a Pod that
     // stays past the readiness deadline without reaching Running is treated as
     // a wedged restore and recovered, never left to hang `Resuming` forever.
-    if past_deadline(resume_elapsed(&status, now), resume_ready_deadline()) {
+    // Measured from the bound stamp, not the resume start (#113); re-read the
+    // status because the bound pass above may just have stamped it.
+    let status = sandbox.status.clone().unwrap_or(status);
+    if past_deadline(resume_ready_elapsed(&status, now), resume_ready_deadline()) {
         return Ok(resume_recovery_trigger(
             &status,
             name,
@@ -1936,12 +1941,6 @@ async fn resuming_trigger(
         }
     }
 
-    // Time the current restore Pod has been waiting. Both the schedule and the
-    // readiness deadline measure from it. The anchor is the last (re)creation
-    // attempt, or `lastTransitionTime` for a sandbox written before that stamp
-    // existed (design A2).
-    let elapsed = resume_elapsed(&status, now);
-
     match ctx.adapter.pod_scheduled_node(&pod_ref).await {
         // Scheduled. Any `AwaitingCapacity` is resolved. Node discovery owns
         // dispatch while no node is recorded. Once one is (staging dispatched or
@@ -1949,6 +1948,7 @@ async fn resuming_trigger(
         // restore and is recovered.
         Ok(Some(node)) => {
             clear_awaiting_capacity(ctx, namespace, sandbox, name, now).await?;
+            let status = sandbox.status.clone().unwrap_or(status);
             if status.assigned_node.is_none() {
                 tracing::info!(
                     sandbox = %name,
@@ -1957,7 +1957,7 @@ async fn resuming_trigger(
                 );
                 return Ok(Some(Trigger::NodeAssigned));
             }
-            if past_deadline(elapsed, resume_ready_deadline()) {
+            if past_deadline(resume_ready_elapsed(&status, now), resume_ready_deadline()) {
                 return Ok(resume_recovery_trigger(
                     &status,
                     name,
@@ -2022,6 +2022,26 @@ fn resume_wait_anchor(status: &SandboxStatus) -> Option<DateTime<Utc>> {
         .as_deref()
         .and_then(parse)
         .or_else(|| status.last_transition_time.as_deref().and_then(parse))
+}
+
+/// The instant the readiness clock starts (issue #113): when the resume Pod
+/// was first seen bound (`status.resumeBoundAt`), so unbound time never counts
+/// against `readyDeadlineSeconds`. Falls back to [`resume_wait_anchor`] when the
+/// stamp is absent or malformed (a resume written before the field existed).
+fn resume_ready_anchor(status: &SandboxStatus) -> Option<DateTime<Utc>> {
+    status
+        .resume_bound_at
+        .as_deref()
+        .and_then(|ts| DateTime::parse_from_rfc3339(ts).ok())
+        .map(|dt| dt.with_timezone(&Utc))
+        .or_else(|| resume_wait_anchor(status))
+}
+
+/// Time the bound resume Pod has been waiting to become Ready at `now`,
+/// measured from [`resume_ready_anchor`]. Same `None`/negative semantics as
+/// [`resume_elapsed`].
+fn resume_ready_elapsed(status: &SandboxStatus, now: DateTime<Utc>) -> Option<chrono::Duration> {
+    resume_ready_anchor(status).map(|anchor| now.signed_duration_since(anchor))
 }
 
 /// Time the current resume has been waiting at `now`, measured from
@@ -2161,6 +2181,7 @@ fn stamp_repark(status: &mut SandboxStatus, message: &str, now: DateTime<Utc>) {
     }
     status.resume_parked_at = Some(now.to_rfc3339());
     status.capacity_evicted_member = None;
+    status.resume_bound_at = None;
 }
 
 /// `Paused`-phase re-drive probe (design A4, error handling). A re-park whose
@@ -2492,17 +2513,25 @@ async fn clear_awaiting_capacity(
     let Some(mut status) = sandbox.status.clone() else {
         return Ok(());
     };
-    if !status.condition_is_true(AWAITING_CAPACITY_CONDITION) {
+    let awaiting = status.condition_is_true(AWAITING_CAPACITY_CONDITION);
+    // First bound sighting of this attempt: start the readiness clock (#113).
+    let unstamped = status.resume_bound_at.is_none();
+    if !awaiting && !unstamped {
         return Ok(());
     }
-    upsert_condition(
-        &mut status,
-        AWAITING_CAPACITY_CONDITION,
-        "False",
-        "PodScheduled",
-        "resume Pod was bound to a node",
-        now,
-    );
+    if unstamped {
+        status.resume_bound_at = Some(now.to_rfc3339());
+    }
+    if awaiting {
+        upsert_condition(
+            &mut status,
+            AWAITING_CAPACITY_CONDITION,
+            "False",
+            "PodScheduled",
+            "resume Pod was bound to a node",
+            now,
+        );
+    }
     ctx.store
         .patch_status(namespace, name, status.clone())
         .await?;
@@ -3043,6 +3072,7 @@ fn clear_resume_capacity_state(status: &mut SandboxStatus, now: DateTime<Utc>) {
     }
     status.resume_parked_at = None;
     status.capacity_evicted_member = None;
+    status.resume_bound_at = None;
 }
 
 /// Idle-timeout probe for a `Running` Sandbox: yield
@@ -4448,6 +4478,7 @@ async fn dispatch(
             if current_phase(sandbox) == SandboxPhase::Paused {
                 new_status.resume_restart_count = 0;
                 new_status.resume_last_attempt = Some(now.to_rfc3339());
+                new_status.resume_bound_at = None;
             }
             // The cold-start `(Creating, PodCreate)` edge only fires when no
             // `pod_ref` is recorded (`derive_trigger` gates it on
@@ -4584,6 +4615,8 @@ async fn dispatch(
                 new_status.resume_restart_count = 0;
             }
             new_status.resume_last_attempt = Some(now.to_rfc3339());
+            // A new attempt is unbound until the scheduler places it (#113).
+            new_status.resume_bound_at = None;
             // Issue #196: the pre-pause Pod (resume start) — or a wedged
             // restore Pod (recovery) — survives in a non-running state.
             // `create_pod` treats 409 AlreadyExists as an idempotent no-op,
@@ -4887,13 +4920,14 @@ mod tests {
         pause_failure_location, pause_recovery_trigger, paused_requeue_interval,
         phase_transition_event, pod_is_unschedulable, pvc_retention_gc_due, repark_message,
         repark_redrive_trigger, resolve_pvc_retention, restore_staging_path, resume_backoff,
-        resume_parked_since_last_activity, resume_recovery_trigger, resume_wait_anchor,
-        resume_would_immediately_idle_pause, running_requeue_interval, stamp_repark,
-        string_from_env, timeout_trigger, u32_from_env, unschedulable_verdict, upsert_condition,
-        usage_emit_backoff, PvcRetentionConfig, ReconcileContext, UnschedulableVerdict,
-        DEFAULT_PAUSE_MAX_RETRIES, DEFAULT_RESTORE_STAGING_ROOT, DEFAULT_RESUME_MAX_RESTARTS,
-        DEFAULT_RESUME_READY_DEADLINE, DEFAULT_RESUME_SCHEDULE_DEADLINE, RESUME_BACKOFF_BASE,
-        RESUME_BACKOFF_CAP, USAGE_EMIT_BACKOFF, USAGE_EMIT_BACKOFF_CAP, USAGE_EMIT_MAX_ATTEMPTS,
+        resume_parked_since_last_activity, resume_ready_anchor, resume_recovery_trigger,
+        resume_wait_anchor, resume_would_immediately_idle_pause, running_requeue_interval,
+        stamp_repark, string_from_env, timeout_trigger, u32_from_env, unschedulable_verdict,
+        upsert_condition, usage_emit_backoff, PvcRetentionConfig, ReconcileContext,
+        UnschedulableVerdict, DEFAULT_PAUSE_MAX_RETRIES, DEFAULT_RESTORE_STAGING_ROOT,
+        DEFAULT_RESUME_MAX_RESTARTS, DEFAULT_RESUME_READY_DEADLINE,
+        DEFAULT_RESUME_SCHEDULE_DEADLINE, RESUME_BACKOFF_BASE, RESUME_BACKOFF_CAP,
+        USAGE_EMIT_BACKOFF, USAGE_EMIT_BACKOFF_CAP, USAGE_EMIT_MAX_ATTEMPTS,
     };
     use crate::state_machine::{FailureReason, Trigger};
     use crate::usage_spill::UsageSpillQueue;
@@ -5104,11 +5138,17 @@ mod tests {
         let mut status = SandboxStatus {
             resume_parked_at: Some(now.to_rfc3339()),
             capacity_evicted_member: Some("sbx-p-0".into()),
+            resume_bound_at: Some(now.to_rfc3339()),
             ..Default::default()
         };
         stamp_repark(&mut status, "no capacity", now);
         status.capacity_evicted_member = Some("sbx-p-0".into());
+        status.resume_bound_at = Some(now.to_rfc3339());
         clear_resume_capacity_state(&mut status, now);
+        assert_eq!(
+            status.resume_bound_at, None,
+            "promotion clears the bound stamp"
+        );
         assert!(!status.condition_is_true(RESUME_BLOCKED_CONDITION));
         assert!(!status.condition_is_true(AWAITING_CAPACITY_CONDITION));
         assert_eq!(status.resume_parked_at, None);
@@ -6044,6 +6084,10 @@ mod tests {
         // Anchor well past the readiness deadline; budget still has room.
         let mut sb =
             fs_resuming_sandbox(now, DEFAULT_RESUME_READY_DEADLINE + Duration::from_secs(30));
+        sb.status.as_mut().expect("status").resume_bound_at = sb
+            .status
+            .as_ref()
+            .and_then(|s| s.resume_last_attempt.clone());
         assert_eq!(
             super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
                 .await
@@ -6059,9 +6103,10 @@ mod tests {
     #[tokio::test]
     async fn filesystem_resume_within_deadline_idles() {
         let now = created_at();
-        let ctx = fs_resume_ctx();
+
         // Anchor only a few seconds ago — well inside the readiness deadline.
         let mut sb = fs_resuming_sandbox(now, Duration::from_secs(5));
+        let (ctx, _store) = ctx_with_store_holding(&sb);
         assert_eq!(
             super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
                 .await
@@ -6099,19 +6144,170 @@ mod tests {
     /// `resumeLastAttempt` measures its deadlines from `lastTransitionTime`, so
     /// a sandbox stuck before the upgrade recovers on the first reconcile.
     #[tokio::test]
-    async fn filesystem_resume_without_last_attempt_measures_from_transition_time() {
+    async fn filesystem_resume_without_stamps_starts_readiness_at_first_bound_pass() {
         let now = created_at();
-        let ctx = fs_resume_ctx();
         let mut sb = fs_resuming_sandbox(now, Duration::from_secs(5));
         let status = sb.status.as_mut().expect("status present");
         status.resume_last_attempt = None;
         status.last_transition_time = Some((now - chrono::Duration::seconds(600)).to_rfc3339());
+        let (ctx, store) = ctx_with_store_holding(&sb);
+        // The legacy anchor is 600 s old, but the readiness clock starts when
+        // the Pod is first seen bound (issue #113), so the first pass idles...
         assert_eq!(
             super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
                 .await
                 .expect("probe ok"),
+            None
+        );
+        assert!(store
+            .peek("sbx-test")
+            .and_then(|s| s.status)
+            .expect("status")
+            .resume_bound_at
+            .is_some());
+        // ...and the deadline fires once it has elapsed from that stamp.
+        let past = now + chrono::Duration::from_std(DEFAULT_RESUME_READY_DEADLINE).expect("fits");
+        assert_eq!(
+            super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", past)
+                .await
+                .expect("probe ok"),
+            Some(Trigger::RestorePodLost)
+        );
+    }
+
+    #[test]
+    fn resume_ready_anchor_prefers_bound_stamp_then_legacy_anchor() {
+        let t_attempt = created_at();
+        let t_bound = t_attempt + chrono::Duration::seconds(100);
+        let mut status = SandboxStatus {
+            resume_last_attempt: Some(t_attempt.to_rfc3339()),
+            ..Default::default()
+        };
+        assert_eq!(
+            resume_ready_anchor(&status),
+            Some(t_attempt),
+            "legacy fallback"
+        );
+        status.resume_bound_at = Some(t_bound.to_rfc3339());
+        assert_eq!(resume_ready_anchor(&status), Some(t_bound));
+        status.resume_bound_at = Some("not-a-time".into());
+        assert_eq!(
+            resume_ready_anchor(&status),
+            Some(t_attempt),
+            "malformed counts as absent"
+        );
+    }
+
+    /// `ctx` whose store holds `sb`, so the bound-stamp patch has a target.
+    fn ctx_with_store_holding(
+        sb: &Sandbox,
+    ) -> (
+        super::ReconcileContext,
+        std::sync::Arc<crate::FakeSandboxStore>,
+    ) {
+        let store = std::sync::Arc::new(crate::FakeSandboxStore::new());
+        store.insert(sb.clone());
+        let mut ctx = fs_resume_ctx();
+        ctx.store = store.clone();
+        (ctx, store)
+    }
+
+    /// Issue #113: a Pod that waited unbound for most of the ready deadline
+    /// gets its full readiness budget from the moment it is first seen bound.
+    #[tokio::test]
+    async fn filesystem_ready_deadline_counts_from_first_bound_pass() {
+        let now = created_at();
+        let ready = DEFAULT_RESUME_READY_DEADLINE;
+        // The resume began 110 s ago and was unbound until now.
+        let mut sb = fs_resuming_sandbox(now, Duration::from_secs(110));
+        sb.status.as_mut().expect("status").resume_bound_at = None;
+        let (ctx, store) = ctx_with_store_holding(&sb);
+
+        let first = super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
+            .await
+            .expect("probe ok");
+        assert_eq!(
+            first, None,
+            "unbound time must not count against the ready deadline"
+        );
+        let stamped = store
+            .peek("sbx-test")
+            .and_then(|s| s.status)
+            .expect("status");
+        assert_eq!(stamped.resume_bound_at, Some(now.to_rfc3339()));
+
+        let near = now + chrono::Duration::from_std(ready - Duration::from_secs(1)).expect("fits");
+        assert_eq!(
+            super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", near)
+                .await
+                .expect("probe ok"),
+            None,
+            "still inside the ready deadline measured from binding"
+        );
+        let past = now + chrono::Duration::from_std(ready).expect("fits");
+        assert_eq!(
+            super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", past)
+                .await
+                .expect("probe ok"),
             Some(Trigger::RestorePodLost),
-            "the legacy anchor must make the readiness deadline measurable"
+            "recovers readyDeadlineSeconds after binding"
+        );
+    }
+
+    /// Issue #113: a Pod bound at once (stamp equals the attempt) still
+    /// recovers at the deadline.
+    #[tokio::test]
+    async fn filesystem_bound_immediately_still_recovers_at_deadline() {
+        let now = created_at();
+        let age = DEFAULT_RESUME_READY_DEADLINE + Duration::from_secs(1);
+        let mut sb = fs_resuming_sandbox(now, age);
+        let attempt = sb
+            .status
+            .as_ref()
+            .expect("status")
+            .resume_last_attempt
+            .clone();
+        sb.status.as_mut().expect("status").resume_bound_at = attempt;
+        let (ctx, _store) = ctx_with_store_holding(&sb);
+        assert_eq!(
+            super::filesystem_resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
+                .await
+                .expect("probe ok"),
+            Some(Trigger::RestorePodLost)
+        );
+    }
+
+    /// Issue #113, snapshot mode: once staging recorded a node, the ready
+    /// deadline measures from the bound stamp, not the resume start.
+    #[tokio::test]
+    async fn snapshot_ready_deadline_counts_from_first_bound_pass() {
+        let now = created_at();
+        let mut sb = fs_resuming_sandbox(now, Duration::from_secs(110));
+        {
+            let st = sb.status.as_mut().expect("status");
+            st.resume_bound_at = None;
+            st.assigned_node = Some("node-a".into());
+        }
+        let (ctx, store) = ctx_with_store_holding(&sb);
+        assert_eq!(
+            super::resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", now)
+                .await
+                .expect("probe ok"),
+            None,
+            "unbound time must not count against the ready deadline"
+        );
+        assert!(store
+            .peek("sbx-test")
+            .and_then(|s| s.status)
+            .expect("status")
+            .resume_bound_at
+            .is_some());
+        let past = now + chrono::Duration::from_std(DEFAULT_RESUME_READY_DEADLINE).expect("fits");
+        assert_eq!(
+            super::resuming_trigger(&ctx, "ns", &mut sb, "sbx-test", past)
+                .await
+                .expect("probe ok"),
+            Some(Trigger::RestorePodLost)
         );
     }
 
@@ -6201,6 +6397,7 @@ mod tests {
         let now = created_at();
         let mut status = SandboxStatus {
             capacity_evicted_member: Some("sbx-p-0".into()),
+            resume_bound_at: Some(now.to_rfc3339()),
             conditions: vec![SandboxCondition {
                 kind: AWAITING_CAPACITY_CONDITION.into(),
                 status: "True".into(),
@@ -6232,6 +6429,10 @@ mod tests {
             .is_some_and(|m| m.contains("Insufficient cpu")));
         assert_eq!(status.resume_parked_at, Some(now.to_rfc3339()));
         assert_eq!(status.capacity_evicted_member, None);
+        assert_eq!(
+            status.resume_bound_at, None,
+            "re-park clears the bound stamp"
+        );
     }
 
     #[test]

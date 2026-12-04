@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 599,
+  "next_claim_seq": 616,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "d3932725109248591cff61a46511742b8e9e8194d9d5b5e4fdc84da3d5ddcecf"
+    "mac": "0bc61d9d043017c0533e33192fba7e0429078b5b7884297a94d60d95b18d94b2"
   },
-  "next_evidence_seq": 886,
+  "next_evidence_seq": 903,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "0260dcf32ed8ccaae45617f5e17d4e99bf3a5d76fc22419707be4a591026ee57"
+    "mac": "e722c9ed45a9b7b07d3dbe800192faaaa9d560feccd8f6360167f85f7302ea73"
   },
   "claims": [
     {
@@ -32583,7 +32583,9 @@
         "from-issue:83"
       ],
       "status": {
-        "state": "active"
+        "state": "retired",
+        "reason": "Superseded by issue #113: the ready deadline now measures from resumeBoundAt (first bound pass); only the schedule deadline still falls back to lastTransitionTime.",
+        "retired_at": "2026-12-04T00:17:53.894086033Z"
       },
       "evidence": [
         {
@@ -32683,10 +32685,10 @@
         }
       ],
       "created_at": "2026-12-03T13:49:28.921860566Z",
-      "updated_at": "2026-12-03T15:01:21.810054757Z",
+      "updated_at": "2026-12-04T00:17:53.894086033Z",
       "seal": {
         "by": "server",
-        "mac": "a95f8228d513e6644706d83ca01940bc43589df18e88771737e51b493a55f2f2"
+        "mac": "15a481a05bc2bf1b417b261615e619e56722fcc18966bc35fcce489538a1c6a2"
       }
     },
     {
@@ -45216,6 +45218,1114 @@
       "seal": {
         "by": "server",
         "mac": "a89e58e6718b0a6dad651938d90211d571c586546b79d0f38c4882c40c31e19d"
+      }
+    },
+    {
+      "id": "CLM-0599",
+      "statement": "Issue #113 is delivered: the resume ready deadline (readyDeadlineSeconds) is measured from when the resume Pod is first seen bound, so time spent unbound does not count against it, in both persistence modes.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/Sandbawks/issues/113",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0886",
+          "kind": "analysis",
+          "locator": "children of CLM-0599",
+          "summary": "Children cover the stamp, both modes' deadline checks, fallback, separate schedule budget, clearing points, both mode tests, CRD, docs and constraints; all are supported.",
+          "stance": "supports",
+          "recorded_at": "2026-12-04T00:18:27.730088890Z",
+          "seal": {
+            "by": "server",
+            "mac": "5f3903045741e9d2cf92f69b2030297ec3cc1e6019c61beb80cf169ca098ab87"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All requirement children are supported (re-registered on top of main's ledger after the #114 merge).",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0886"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.168986670Z",
+          "seal": {
+            "by": "server",
+            "mac": "b767fd839ff80fe186d2a5347ae1dd4dbec3c09f940bf4ae2f68ee5c0b4b07f0"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.168986670Z",
+      "seal": {
+        "by": "server",
+        "mac": "56e4239f05e3879989a26797383cbec00aa5b027d259a0a85f08597edb1d6cc5"
+      }
+    },
+    {
+      "id": "CLM-0600",
+      "statement": "clear_awaiting_capacity stamps status.resumeBoundAt with the reconcile's now on the first bound pass (when it is unset), in the same status patch that clears AwaitingCapacity, and patches nothing when the condition is already False and the stamp is set.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #113: stamp status.resumeBoundAt on first pass seeing pod_scheduled_node Some, where AwaitingCapacity is cleared",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0887",
+          "kind": "test",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:2508-2540; filesystem_ready_deadline_counts_from_first_bound_pass",
+          "summary": "clear_awaiting_capacity computes awaiting and unstamped, returns early if neither, sets resume_bound_at=now when unstamped, clears AwaitingCapacity only when awaiting, then one patch_status. The test asserts the store holds the stamp equal to now after the first bound pass. No test covers the early return (code reading).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2508,
+                "end": 2540
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:27.774705075Z",
+          "seal": {
+            "by": "server",
+            "mac": "27ac8d8ef6dee9a0bcb339bc346e3bd5f5aedbf1674a6987574e8cf438ea633b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and passing test show the stamp and condition clear in one patch.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0887"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.207787016Z",
+          "seal": {
+            "by": "server",
+            "mac": "6c7453c603e71f84fb9f52ebf55915d6fa2a544698237cc73e52bb8c399bcbc5"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.207787016Z",
+      "seal": {
+        "by": "server",
+        "mac": "3a0ec33b9597eab3226cfe8bd3da1092090623f4262b4c7a40f058ce060651df"
+      }
+    },
+    {
+      "id": "CLM-0601",
+      "statement": "filesystem_resuming_trigger step 3 measures the ready deadline from resume_ready_anchor (resumeBoundAt) rather than from resumeLastAttempt.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #113: measure the ready deadline from resumeBoundAt in filesystem_resuming_trigger step 3",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0888",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:1727-1740",
+          "summary": "Step 3 re-reads status after the bound pass and calls past_deadline(resume_ready_elapsed(&status, now), resume_ready_deadline()); resume_ready_elapsed uses resume_ready_anchor. The filesystem test exercises it.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 1727,
+                "end": 1740
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:27.817912105Z",
+          "seal": {
+            "by": "server",
+            "mac": "47c084a59ce0573614abf57d7441d9b792b555dd64dd68380b0c0b5b7b0bd855"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Step 3 uses resume_ready_elapsed; the filesystem test exercises it.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0888"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.247566086Z",
+          "seal": {
+            "by": "server",
+            "mac": "fa119ae9bee64157e28248f70a5ee878b202d71dc59ae658935167979df4fde0"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.247566086Z",
+      "seal": {
+        "by": "server",
+        "mac": "b926c7133403feedeb7f7fad7301d72afa04054ef0751acf9a0b982b65c62bf5"
+      }
+    },
+    {
+      "id": "CLM-0602",
+      "statement": "resuming_trigger (snapshot mode) measures the ready deadline from resume_ready_anchor (resumeBoundAt) rather than from resumeLastAttempt.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #113: measure the ready deadline from resumeBoundAt in resuming_trigger (snapshot mode)",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0889",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:1946-1970",
+          "summary": "In the Ok(Some(node)) arm clear_awaiting_capacity runs, status is re-read, and the deadline check uses resume_ready_elapsed. The snapshot test passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 1946,
+                "end": 1970
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:27.859985182Z",
+          "seal": {
+            "by": "server",
+            "mac": "bb92b9f34be39a5b1d4ff5c4c6f6b395b82b7940ed1af2236e8fe72c6360e70c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Snapshot-mode check uses resume_ready_elapsed; its test passes.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0889"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.286328892Z",
+          "seal": {
+            "by": "server",
+            "mac": "85f5b117202a13d6122de2b87df0784dbb9f6fe0141e308c91bab97a62ce37a7"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.286328892Z",
+      "seal": {
+        "by": "server",
+        "mac": "7a1b4c0aef65d275c0da099965261fc11b17dd7da36fdcb4c4f0c7b7f510db59"
+      }
+    },
+    {
+      "id": "CLM-0603",
+      "statement": "resume_ready_anchor falls back to resume_wait_anchor (resumeLastAttempt, then lastTransitionTime) when resumeBoundAt is absent or malformed.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "Issue #113: fall back to resumeLastAttempt when absent",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0890",
+          "kind": "test",
+          "locator": "resume_ready_anchor_prefers_bound_stamp_then_legacy_anchor (reconcile.rs:6173)",
+          "summary": "Test asserts the anchor is resumeLastAttempt when the stamp is absent, resumeBoundAt when valid, and resumeLastAttempt again when malformed. The lastTransitionTime step is the unchanged resume_wait_anchor.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6173,
+                "end": 6196
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:27.903177952Z",
+          "seal": {
+            "by": "server",
+            "mac": "901fffe4ae6fa5add3c57ebc5aec90e274722c9a2fc9977a1826e2c88237a2b2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test covers absent and malformed fallback to resumeLastAttempt; the lastTransitionTime step is the unchanged resume_wait_anchor.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0890"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.324223396Z",
+          "seal": {
+            "by": "server",
+            "mac": "32a37879ae07f87790914a2f1170d8439e2721376110e7ded5bb2079bc11b0b8"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.324223396Z",
+      "seal": {
+        "by": "server",
+        "mac": "75622527e2b0756fbbd57645ff51306453e23d9a2f17b67b0bd36fa28544d9ed"
+      }
+    },
+    {
+      "id": "CLM-0604",
+      "statement": "The schedule deadline still measures from resumeLastAttempt (resume_elapsed), so the scheduling and readiness budgets are separate.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "analysis",
+      "source": "Issue #113: keep scheduling and readiness budgets separate",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0891",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:2236-2242 (unbound_resume_trigger)",
+          "summary": "unbound_resume_trigger still passes resume_elapsed (anchor resumeLastAttempt) to unschedulable_verdict with the schedule deadline and eviction grace; only the two ready-deadline checks use resume_ready_elapsed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2236,
+                "end": 2242
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:27.944987968Z",
+          "seal": {
+            "by": "server",
+            "mac": "217157c59bb5ac31077a5fcb16c2067405a21acaadf3a58200c19efc674fc149"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Schedule and eviction-grace logic still use the untouched resume_elapsed.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0891"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.362909981Z",
+          "seal": {
+            "by": "server",
+            "mac": "0bcdf29aa9765593ff0b2a9b3ed461be5853de8b2eb02f80737136dd31eec36f"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.362909981Z",
+      "seal": {
+        "by": "server",
+        "mac": "7c3cd19a37e1784e51d70db347c7e749c017c9c05d9cc9682d03043da7eacf83"
+      }
+    },
+    {
+      "id": "CLM-0605",
+      "statement": "resumeBoundAt is cleared to None wherever resume_last_attempt is re-stamped (the Paused-phase resume dispatch and the CreateRestorePod dispatch).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Task: clear the stamp when resumeLastAttempt is re-stamped",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs",
+        "crates/sandbawks-controller/tests/resume_capacity.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0892",
+          "kind": "test",
+          "locator": "reconcile.rs:4478-4482, 4615-4620; tests/resume_capacity.rs:148,176; tests/reconcile.rs restore_pod_terminal_mid_resume_recreates_then_runs; store.rs CLEARABLE_STATUS_FIELDS",
+          "summary": "Both resume_last_attempt assignments are followed by resume_bound_at = None. filesystem_resume_stamps_resume_last_attempt_and_resets_count seeds a stale stamp on a Paused resume and asserts None; restore_pod_terminal_mid_resume_recreates_then_runs does the same for the recovery recreate. resumeBoundAt is in CLEARABLE_STATUS_FIELDS (store.rs:53) so the merge patch sends an explicit null, asserted by status_merge_patch_sends_explicit_null_for_clearable_fields.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 4612,
+                "end": 4620
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:27.986365643Z",
+          "seal": {
+            "by": "server",
+            "mac": "e7f7688563e8a561093bc09099c083930ae35251b7ead71d7434c24d192b2741"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Both re-stamp sites clear the stamp, both tested, and the production store sends an explicit null.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0892"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.400562304Z",
+          "seal": {
+            "by": "server",
+            "mac": "947a81d1a0a561854713cbb7bb3d67f179a7e044bf7e8caba57e96cd17e407fd"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.400562304Z",
+      "seal": {
+        "by": "server",
+        "mac": "910bb99893acecfc506b0e0d3f242df182a21e686eb18a243237be7fb5a79a19"
+      }
+    },
+    {
+      "id": "CLM-0606",
+      "statement": "resumeBoundAt is cleared to None on promotion to Running (clear_resume_capacity_state) and on re-park (stamp_repark).",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Task: clear the stamp on promotion and on re-park",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0893",
+          "kind": "test",
+          "locator": "clear_resume_capacity_state_flips_conditions_and_forgets_fields; stamp_repark_sets_blocked_and_clears_capacity_bookkeeping; reconcile.rs:2184, 3075",
+          "summary": "Both functions set resume_bound_at = None, and both tests seed a stamp and assert None (promotion and re-park). The field is also in CLEARABLE_STATUS_FIELDS, so the production merge patch sends null.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 5136,
+                "end": 5152
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:28.028109878Z",
+          "seal": {
+            "by": "server",
+            "mac": "b906370f72c426f48ba74fd65170772387125a63bf3448e897ce4880ef2c5b1b"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Promotion and re-park clears are asserted by tests and the field is clearable through the merge patch.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0893"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.439483981Z",
+          "seal": {
+            "by": "server",
+            "mac": "92cc6cd7e0dcd4ec4bf791209c6301f399ecfe11703431bb2eabc8a4a948e746"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.439483981Z",
+      "seal": {
+        "by": "server",
+        "mac": "4a5f68a535145ded8a5218913aa012f790d1a4f6ac8f1036a0bac2aa0e1ca903"
+      }
+    },
+    {
+      "id": "CLM-0607",
+      "statement": "A test shows a filesystem-mode resume whose Pod was unbound for most of the deadline (110 s) is not recovered on its first bound pass nor one second before readyDeadlineSeconds after binding, and returns RestorePodLost exactly at readyDeadlineSeconds after binding (filesystem_ready_deadline_counts_from_first_bound_pass).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #113: test in filesystem persistence mode",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0894",
+          "kind": "test",
+          "locator": "filesystem_ready_deadline_counts_from_first_bound_pass (reconcile.rs:6212)",
+          "summary": "Sandbox 110 s into the resume with no stamp: first pass returns None and stamps now; now+119 s returns None; now+120 s returns RestorePodLost. Passes.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6212,
+                "end": 6252
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:28.066821894Z",
+          "seal": {
+            "by": "server",
+            "mac": "048619313a22f556f5060dbc032f92adef13e8838cb2507ccd306ea241bb5ea2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts the fixed outcome for the defect's input.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0894"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.479196850Z",
+          "seal": {
+            "by": "server",
+            "mac": "09d9c8e3aeccdec98146f5f60d949b37087b37c9c42461c79833d9ec321ae034"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.479196850Z",
+      "seal": {
+        "by": "server",
+        "mac": "c2c89dd2232ea4d9d59723eb0464cfa10e102b9ae69849dc6476526fc293169a"
+      }
+    },
+    {
+      "id": "CLM-0608",
+      "statement": "A test shows a snapshot-mode resume with assigned_node set whose Pod was unbound for 110 s is not recovered on its first bound pass and returns RestorePodLost readyDeadlineSeconds after binding (snapshot_ready_deadline_counts_from_first_bound_pass).",
+      "kind": "functional",
+      "level": "artifact",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #113: test in snapshot persistence mode",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0895",
+          "kind": "test",
+          "locator": "snapshot_ready_deadline_counts_from_first_bound_pass (reconcile.rs:6277)",
+          "summary": "110 s old, assigned_node=node-a, no stamp: resuming_trigger returns None and stamps; at now+120 s returns RestorePodLost. No check just inside the deadline (the filesystem test has one).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6277,
+                "end": 6310
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:28.109256362Z",
+          "seal": {
+            "by": "server",
+            "mac": "2b2d1850fbdeeb5318006f79366ab2c776f92245a9bc1e978b98c0b8f4694bf2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test asserts first-pass None and recovery at the deadline from binding in snapshot mode.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0895"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.516230801Z",
+          "seal": {
+            "by": "server",
+            "mac": "836b76092ab2e2db8cbe7f60ffff38a8d3758c2d25485cce26cf116a9ac9e58c"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.516230801Z",
+      "seal": {
+        "by": "server",
+        "mac": "c9985d1b149420e2ac024d953a59f38c01f45639df0b906908af3fe0226269e2"
+      }
+    },
+    {
+      "id": "CLM-0609",
+      "statement": "The Sandbox CRD in deploy/crds contains resumeBoundAt exactly as crdgen generates it (cargo run -p sandbawks-types --bin crdgen -- <dir> output equals deploy/crds).",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "demonstration",
+      "source": "Task: regenerate the CRD (CI diffs deploy/crds)",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "deploy/crds/sandboxes.sandbawks.dev.yaml"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0896",
+          "kind": "demonstration",
+          "locator": "cargo run -q -p sandbawks-types --bin crdgen -- <scratch>/crds; diff -r <scratch>/crds deploy/crds",
+          "summary": "crdgen output was identical to deploy/crds when run at the PR head before the merge; deploy/crds/sandboxes.sandbawks.dev.yaml:603 holds resumeBoundAt. Rechecked after the merge below.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/crds/sandboxes.sandbawks.dev.yaml",
+              "lines": {
+                "start": 603,
+                "end": 606
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:28.151068528Z",
+          "seal": {
+            "by": "server",
+            "mac": "75c479f0d4683e8e5e917769fd0081db894a688afaaa3ed2cefae89b158d82ab"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen output re-run after the merge (target/i113-crds) is identical to deploy/crds.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0896"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.556461152Z",
+          "seal": {
+            "by": "server",
+            "mac": "174ae2572b73f5c28ea06d6119c2f17c9d1f7efb045566b8e081f41b1fbd4ac5"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.556461152Z",
+      "seal": {
+        "by": "server",
+        "mac": "66548703eb3fb77e120b5fbbf12618be41738980541c56d251449e4a20c44e58"
+      }
+    },
+    {
+      "id": "CLM-0610",
+      "statement": "The Sandbox reference page lists resumeBoundAt, the helm-chart reference and values.yaml comment for readyDeadlineSeconds say it counts from when the Pod was bound, the 2026-12-03 spec has a Corrected (issue #113) note, and a changelog entry exists.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "Task: update docs listing status fields, the chart comment, spec note and changelog",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "site/src/content/docs/reference/custom-resources/sandbox.md",
+        "site/src/content/docs/reference/helm-chart.md",
+        "deploy/helm/sandbawks/values.yaml",
+        "changelog/20261203T234939Z-ready-deadline-from-bind.md"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0897",
+          "kind": "inspection",
+          "locator": "sandbox.md:446; helm-chart.md:113; values.yaml:185-191; spec design.md:71-79; changelog/20261203T234939Z-ready-deadline-from-bind.md",
+          "summary": "All five present: sandbox.md row for resumeBoundAt, helm-chart.md and values.yaml say it counts from binding, the spec has the Corrected (issue #113) note, and the changelog exists.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "site/src/content/docs/reference/custom-resources/sandbox.md",
+              "lines": {
+                "start": 446,
+                "end": 446
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:28.190141705Z",
+          "seal": {
+            "by": "server",
+            "mac": "f638502764baa99e4c808a6e7642ed63c3a0fd8f8368ee7446eafc60e953b3ee"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "All requested doc items are present and accurate.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0897"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.594637586Z",
+          "seal": {
+            "by": "server",
+            "mac": "10019b2379bc58c082a1ae3fbe8765c762a9c0f2c7660a23d2145af527901400"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.594637586Z",
+      "seal": {
+        "by": "server",
+        "mac": "99f973d335c261e6aa4f5e1f79c325dd8f665077ed35dd5a169986edab7c6e49"
+      }
+    },
+    {
+      "id": "CLM-0611",
+      "statement": "The change edits neither warm_pool.rs nor the seek_capacity function.",
+      "kind": "constraint",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "Task: no edits to warm_pool.rs or seek_capacity",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/reconcile.rs"
+      ],
+      "tags": [
+        "from-issue:113"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0898",
+          "kind": "analysis",
+          "locator": "git diff --stat <merge-base of #113 work>..065ccfb; reconcile.rs hunks vs fn seek_capacity at 2314",
+          "summary": "This PR's own diff lists no warm_pool file (the warm_pool.rs changes in the merge come from #114 on main), and no reconcile.rs hunk of this PR falls inside seek_capacity (starts at 2314; nearest hunks at 2184 and 2516).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 2314,
+                "end": 2316
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:28.231450809Z",
+          "seal": {
+            "by": "server",
+            "mac": "8f574dac95d788b6f7bcf0809e3a60f6411507003a94eaa986919270e3020712"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "This PR's own diff has no warm_pool or seek_capacity hunk.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0898"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.631823727Z",
+          "seal": {
+            "by": "server",
+            "mac": "d9ff1734ca6b894965fb98a246a0c279bccb66367ede1dd3d1380fbbd7ab3689"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.631823727Z",
+      "seal": {
+        "by": "server",
+        "mac": "0de047e6f2954b3d241da2add0a974fa9c03df92de1f8891a4f477bb581101e4"
+      }
+    },
+    {
+      "id": "CLM-0612",
+      "statement": "PR body: `just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed, with the test count and 0 failed stated in the body.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "pr-113-body.md Validation section",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "target/pr-113-body.md"
+      ],
+      "tags": [
+        "from-issue:113",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0902",
+          "kind": "test",
+          "locator": "target/i113-logs/check8.log (just check after merging origin/main 8fd951c; exit 0)",
+          "summary": "just check at the merged head: fmt-check, clippy -D warnings and cargo test --workspace --all-targets pass; summed \"test result\" lines give 1368 passed, 0 failed. The PR body states 1368.",
+          "stance": "supports",
+          "recorded_at": "2026-12-04T00:18:34.956582114Z",
+          "seal": {
+            "by": "server",
+            "mac": "2dee4a0992e1c3380afba422799850a2df0e7e1ce848ca069bb223f27082e095"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check8.log shows exit 0 with 1368 passed, 0 failed.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0902"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.669252989Z",
+          "seal": {
+            "by": "server",
+            "mac": "d91f5a59c6ea1ca6fd6b10b26c44e8c1d4679715f696c5a769ae28fc0868d635"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.669252989Z",
+      "seal": {
+        "by": "server",
+        "mac": "f4bc234082a15fed9e4fb5f7d96759d9bd248109674c10e0aa91bd9130faaba7"
+      }
+    },
+    {
+      "id": "CLM-0613",
+      "statement": "PR body: crdgen output is committed with no diff against deploy/crds.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "demonstration",
+      "source": "pr-113-body.md: crdgen output committed; no diff against deploy/crds.",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "target/pr-113-body.md"
+      ],
+      "tags": [
+        "from-issue:113",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0899",
+          "kind": "demonstration",
+          "locator": "crdgen into scratch dir, diff -r against deploy/crds",
+          "summary": "No differences before the merge; the deploy/crds change is in the PR commit.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/crds/sandboxes.sandbawks.dev.yaml",
+              "lines": {
+                "start": 603,
+                "end": 606
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:28.273299105Z",
+          "seal": {
+            "by": "server",
+            "mac": "66d8831f11dfe48f9e6edb03f0ec8561c7869c8a69702d9bdf13a8c80a8df383"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "crdgen diff is empty, re-run after the merge.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0899"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.707217443Z",
+          "seal": {
+            "by": "server",
+            "mac": "1d1060eb9549878f970d73a1536807d5f871c00e7cd02910ee9fe8e869ba8bad"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.707217443Z",
+      "seal": {
+        "by": "server",
+        "mac": "3205d8b6681581856844d2788aa75f8e60be4c4b7b9ae91a8c9ee11c9a552ba0"
+      }
+    },
+    {
+      "id": "CLM-0614",
+      "statement": "PR body: a resume already bound when the controller upgrades gets one fresh readiness window from its first reconcile, since the stamp lands then.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "pr-113-body.md Notes",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "target/pr-113-body.md"
+      ],
+      "tags": [
+        "from-issue:113",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0900",
+          "kind": "test",
+          "locator": "filesystem_resume_without_stamps_starts_readiness_at_first_bound_pass (reconcile.rs:6141)",
+          "summary": "A resume with no resumeLastAttempt, a 600 s old lastTransitionTime and no stamp returns None on its first bound pass (stamp lands), then RestorePodLost one ready deadline later. Filesystem mode only; snapshot mode shares clear_awaiting_capacity.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 6141,
+                "end": 6171
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:28.312269182Z",
+          "seal": {
+            "by": "server",
+            "mac": "1c6e88cb330ea36dca671b1bb91261a4d0cd83022d207440c3064df21b64228c"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Test shows an unstamped bound resume idles on first pass and is recovered a full deadline later.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0900"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.744916566Z",
+          "seal": {
+            "by": "server",
+            "mac": "ef1093d755ef92d4b431b4c168b2e9916f9aeb844537c074df884aaebfcccf30"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.744916566Z",
+      "seal": {
+        "by": "server",
+        "mac": "5bd7f9a76f7ab27705e1d66ba6da0861266a042af619d74af7ce9f5b0371c214"
+      }
+    },
+    {
+      "id": "CLM-0615",
+      "statement": "PR body: the chart version is bumped to 0.1.34.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "pr-113-body.md: chart version 0.1.34",
+      "derived_from": [
+        "CLM-0599"
+      ],
+      "artifacts": [
+        "deploy/helm/sandbawks/Chart.yaml"
+      ],
+      "tags": [
+        "from-issue:113",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0901",
+          "kind": "inspection",
+          "locator": "deploy/helm/sandbawks/Chart.yaml:5",
+          "summary": "version: 0.1.34 (was 0.1.33); appVersion unchanged.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "deploy/helm/sandbawks/Chart.yaml",
+              "lines": {
+                "start": 5,
+                "end": 6
+              },
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
+            }
+          },
+          "recorded_at": "2026-12-04T00:18:28.355525952Z",
+          "seal": {
+            "by": "server",
+            "mac": "a1f2973e908e2760843ae2ed4d4cf30468e1a60c2a6c9ba2509cb5fe880bb0a7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Chart.yaml version is 0.1.34.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0901"
+          ],
+          "recorded_at": "2026-12-04T00:18:57.782015587Z",
+          "seal": {
+            "by": "server",
+            "mac": "3906d72a854ffb49cd178519a38d9c5fd6ed519406e25d83001333d57bdc9a9a"
+          }
+        }
+      ],
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.782015587Z",
+      "seal": {
+        "by": "server",
+        "mac": "983b72c6734c80cef57ab1a202913f44e3e09d64f5c3996380ad41d575393198"
       }
     }
   ]

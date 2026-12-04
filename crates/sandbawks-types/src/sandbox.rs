@@ -1785,6 +1785,19 @@ pub struct SandboxStatus {
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub resume_last_attempt: Option<String>,
 
+    /// RFC 3339 instant the controller first saw the current resume Pod bound
+    /// to a node (issue #113). The readiness deadline
+    /// (`controller.restore.readyDeadlineSeconds`) measures from it, so time
+    /// spent unbound (capacity wait, eviction grace) never counts against it;
+    /// the schedule deadline bounds that time. `None` until the Pod is seen
+    /// bound, and for resumes written by a controller predating this field,
+    /// in which case the deadline measures from
+    /// [`Self::resume_last_attempt`]. Cleared whenever
+    /// [`Self::resume_last_attempt`] is re-stamped, on promotion to `Running`
+    /// and on re-park.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub resume_bound_at: Option<String>,
+
     /// Number of times the controller has re-dispatched the pause checkpoint
     /// for the *current* `Pausing` cycle, used by the bounded pause-checkpoint
     /// retry loop (issue #510, tier 1). A fresh `Running → Pausing` transition

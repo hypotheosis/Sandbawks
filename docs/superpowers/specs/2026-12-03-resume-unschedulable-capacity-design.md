@@ -68,6 +68,16 @@ sandbox, the resume deadlines measure from `status.lastTransitionTime` (the
 instant it entered `Resuming`). Sandboxes stuck before this change therefore
 recover on the first reconcile after upgrade.
 
+> **Corrected (issue #113, 2026-12-03).** A1's `resumeLastAttempt` is the
+> anchor for the schedule deadline only. The ready deadline
+> (`resume_ready_deadline()`, `readyDeadlineSeconds`) now measures from the
+> new `status.resumeBoundAt`, stamped on the first pass that sees the resume
+> Pod bound (where `AwaitingCapacity` is cleared), so unbound time, which A3
+> already bounds, never shortens the readiness budget. It falls back to
+> `resumeLastAttempt`/`lastTransitionTime` (A2) only when the stamp is absent
+> or malformed. `resumeBoundAt` is cleared whenever `resumeLastAttempt` is
+> re-stamped, on promotion and on re-park. Applies to both persistence modes.
+
 **A3. One Unschedulable probe for both modes.** A shared probe runs for every
 `Resuming` sandbox whose resume Pod is not bound to a node:
 
