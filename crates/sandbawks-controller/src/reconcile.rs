@@ -5138,11 +5138,17 @@ mod tests {
         let mut status = SandboxStatus {
             resume_parked_at: Some(now.to_rfc3339()),
             capacity_evicted_member: Some("sbx-p-0".into()),
+            resume_bound_at: Some(now.to_rfc3339()),
             ..Default::default()
         };
         stamp_repark(&mut status, "no capacity", now);
         status.capacity_evicted_member = Some("sbx-p-0".into());
+        status.resume_bound_at = Some(now.to_rfc3339());
         clear_resume_capacity_state(&mut status, now);
+        assert_eq!(
+            status.resume_bound_at, None,
+            "promotion clears the bound stamp"
+        );
         assert!(!status.condition_is_true(RESUME_BLOCKED_CONDITION));
         assert!(!status.condition_is_true(AWAITING_CAPACITY_CONDITION));
         assert_eq!(status.resume_parked_at, None);
@@ -6391,6 +6397,7 @@ mod tests {
         let now = created_at();
         let mut status = SandboxStatus {
             capacity_evicted_member: Some("sbx-p-0".into()),
+            resume_bound_at: Some(now.to_rfc3339()),
             conditions: vec![SandboxCondition {
                 kind: AWAITING_CAPACITY_CONDITION.into(),
                 status: "True".into(),
@@ -6422,6 +6429,10 @@ mod tests {
             .is_some_and(|m| m.contains("Insufficient cpu")));
         assert_eq!(status.resume_parked_at, Some(now.to_rfc3339()));
         assert_eq!(status.capacity_evicted_member, None);
+        assert_eq!(
+            status.resume_bound_at, None,
+            "re-park clears the bound stamp"
+        );
     }
 
     #[test]

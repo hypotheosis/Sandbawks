@@ -2379,6 +2379,14 @@ async fn restore_pod_terminal_mid_resume_recreates_then_runs() {
     // `Running`.
     let store = FakeSandboxStore::new();
     store.insert(resuming_mid_restore("sbx-1", 0));
+    // The lost attempt had been bound: its stamp must not leak into the next.
+    store
+        .peek("sbx-1")
+        .map(|mut s| {
+            s.status.as_mut().unwrap().resume_bound_at = Some(FAR_PAST.to_owned());
+            store.insert(s);
+        })
+        .unwrap();
     let jobs = FakeSnapshotJobStore::new();
 
     // Pass 1: the prior restore Pod is terminal → RestorePodLost → recreate.
@@ -2412,6 +2420,10 @@ async fn restore_pod_terminal_mid_resume_recreates_then_runs() {
     assert!(
         recreated.resume_last_attempt.is_some(),
         "the recreate must stamp the recovery anchor"
+    );
+    assert!(
+        recreated.resume_bound_at.is_none(),
+        "the recreate must clear the previous attempt's bound stamp"
     );
 
     // From here the recreated Pod is healthy: schedule → stage → ready. The

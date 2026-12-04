@@ -40,7 +40,7 @@ pub enum StoreError {
 /// patch (RFC 7396) treats an absent key as "leave alone", and `SandboxStatus`
 /// skips `None` fields when serializing, so each of these is sent as an
 /// explicit `null` when unset.
-const CLEARABLE_STATUS_FIELDS: [&str; 9] = [
+const CLEARABLE_STATUS_FIELDS: [&str; 10] = [
     "snapshotJobRef",
     "snapshotRef",
     "podRef",
@@ -50,6 +50,7 @@ const CLEARABLE_STATUS_FIELDS: [&str; 9] = [
     "podStatus",
     "resumeParkedAt",
     "capacityEvictedMember",
+    "resumeBoundAt",
 ];
 
 /// Build the JSON merge patch body `{"status": ...}` for `new_status`, with an
@@ -1187,6 +1188,7 @@ mod tests {
             "podStatus",
             "resumeParkedAt",
             "capacityEvictedMember",
+            "resumeBoundAt",
         ] {
             assert!(
                 status.get(field).is_some_and(serde_json::Value::is_null),
