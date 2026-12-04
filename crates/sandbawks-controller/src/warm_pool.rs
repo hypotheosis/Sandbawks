@@ -341,6 +341,17 @@ pub fn dominant_failure_message(failed: &[Sandbox]) -> Option<String> {
         .map(|(msg, _)| msg)
 }
 
+/// The members of `members` that are not already being deleted (issue #112).
+///
+/// A member with a `deletionTimestamp` is mid-delete; deleting it again only
+/// changes the propagation policy (see the reap loop in [`reconcile_pool`]).
+fn not_deleting(members: &[Sandbox]) -> Vec<&Sandbox> {
+    members
+        .iter()
+        .filter(|m| m.metadata.deletion_timestamp.is_none())
+        .collect()
+}
+
 /// Create/delete deltas for a pool given its `spec` bounds + members.
 ///
 /// Pure — returns the names to delete and the count to create so it is
@@ -977,7 +988,16 @@ pub async fn reconcile_pool(
         store.list_members(&namespace, &pool_name).await?,
         current_rv,
     );
-    let plan = plan_pool(pool.spec.min_ready, pool.spec.max_ready, &members);
+    let mut plan = plan_pool(pool.spec.min_ready, pool.spec.max_ready, &members);
+    // A `Running` member that already has a `deletionTimestamp` (capacity-evicted,
+    // not yet `Terminating`) is on its way out; a trim must not re-delete it
+    // with background propagation (issue #112).
+    plan.delete.retain(|name| {
+        !members
+            .ready
+            .iter()
+            .any(|m| m.metadata.deletion_timestamp.is_some() && m.name_any() == *name)
+    });
 
     // Resume-unschedulable design B4: while a sandbox this pool owns (claimed
     // ones included) waits with `AwaitingCapacity=True`, a refill would take the
@@ -1031,7 +1051,8 @@ pub async fn reconcile_pool(
     // the old auto-pausing controller (see `PoolMembers::stale`). Deleting
     // them frees the slot so top-up re-creates a fresh `Running` member,
     // letting the pool self-heal back to `min_ready` instead of wedging.
-    for member in &members.stale {
+    let reclaim = not_deleting(&members.stale);
+    for member in &reclaim {
         store.delete_sandbox(&namespace, &member.name_any()).await?;
     }
     // Evict members minted against a superseded template (issue #397): the
@@ -1039,7 +1060,8 @@ pub async fn reconcile_pool(
     // members still carry the old `resourceVersion`. Deleting them frees the
     // slot so top-up re-mints fresh members from the updated template, so a
     // requester never claims a sandbox built from the stale spec.
-    for member in &members.version_stale {
+    let evict = not_deleting(&members.version_stale);
+    for member in &evict {
         store.delete_sandbox(&namespace, &member.name_any()).await?;
     }
     // Reap terminal `Failed`/`Terminating` members (issue #457). They keep the
@@ -1049,7 +1071,15 @@ pub async fn reconcile_pool(
     // so a transient pod-create failure (e.g. an admission-webhook outage)
     // would otherwise accrete `Failed` CRs without bound. Deleting every
     // observed one each pass caps the standing `Failed` population.
-    for member in &members.failed {
+    //
+    // Members already carrying a `deletionTimestamp` are skipped (issue #112):
+    // capacity eviction deletes with foreground propagation and gates the next
+    // eviction on the member staying listed until its Pod is gone. A second
+    // DELETE with background propagation on an object already being deleted
+    // makes the apiserver drop the `foregroundDeletion` finalizer, so the
+    // member vanishes early and the gate lets the next eviction through.
+    let reap = not_deleting(&members.failed);
+    for member in &reap {
         store.delete_sandbox(&namespace, &member.name_any()).await?;
     }
 
@@ -1061,7 +1091,7 @@ pub async fn reconcile_pool(
     // busy one emits at most a handful of deduplicated reasons rather than one
     // Event per member. Publishing is best-effort (see `record_event`): a
     // failure is logged at `warn` and never aborts the reconcile.
-    if !members.failed.is_empty() {
+    if !reap.is_empty() {
         // `Warning` — the reported symptom. A pool stuck minting members that
         // land in `Failed` now leaves a visible reap trail.
         store
@@ -1071,7 +1101,7 @@ pub async fn reconcile_pool(
                     "ReapedFailed",
                     format!(
                         "Reaped {} terminal (Failed/Terminating) member(s)",
-                        members.failed.len()
+                        reap.len()
                     ),
                 ),
             )
@@ -1092,7 +1122,7 @@ pub async fn reconcile_pool(
             )
             .await;
     }
-    if !members.stale.is_empty() {
+    if !reclaim.is_empty() {
         store
             .record_event(
                 pool,
@@ -1100,13 +1130,13 @@ pub async fn reconcile_pool(
                     "ReclaimedStale",
                     format!(
                         "Reclaimed {} legacy Paused/Pausing member(s)",
-                        members.stale.len()
+                        reclaim.len()
                     ),
                 ),
             )
             .await;
     }
-    if !members.version_stale.is_empty() {
+    if !evict.is_empty() {
         store
             .record_event(
                 pool,
@@ -1114,7 +1144,7 @@ pub async fn reconcile_pool(
                     "EvictedVersionStale",
                     format!(
                         "Evicted {} member(s) minted against a superseded template",
-                        members.version_stale.len()
+                        evict.len()
                     ),
                 ),
             )
@@ -1259,10 +1289,7 @@ pub async fn reconcile_pool(
         // runaway and mis-fire the documented thrash alert (both counters
         // climbing together), when deletes are in fact occurring at the same
         // rate as the failed re-mints.
-        deleted: (plan.delete.len()
-            + members.stale.len()
-            + members.version_stale.len()
-            + members.failed.len()) as u32,
+        deleted: (plan.delete.len() + reclaim.len() + evict.len() + reap.len()) as u32,
     });
 
     // One structured line per reconcile so a pool stuck below its floor is
@@ -1282,9 +1309,9 @@ pub async fn reconcile_pool(
         degraded = breaker.degraded,
         backoff_count = breaker.backoff_count,
         trim = plan.delete.len(),
-        reclaim = members.stale.len(),
-        evict = members.version_stale.len(),
-        reap = members.failed.len(),
+        reclaim = reclaim.len(),
+        evict = evict.len(),
+        reap = reap.len(),
         total = members.total(),
         "warm-pool reconciled"
     );
@@ -1829,6 +1856,201 @@ mod tests {
             "note carries the reap count: {}",
             reap.note
         );
+    }
+
+    /// Mark a member as already being deleted (it carries a `deletionTimestamp`).
+    fn deleting(mut s: Sandbox) -> Sandbox {
+        s.metadata.deletion_timestamp = Some(k8s_openapi::apimachinery::pkg::apis::meta::v1::Time(
+            chrono::Utc::now(),
+        ));
+        s
+    }
+
+    /// Issue #112: a terminal member that already has a `deletionTimestamp`
+    /// (a capacity-evicted one) must not be deleted again, since a background
+    /// re-delete strips its `foregroundDeletion` finalizer. One without a
+    /// timestamp is still reaped, and the event counts only that one.
+    #[tokio::test]
+    async fn reap_skips_members_already_being_deleted() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        store.insert_member(deleting(member(
+            "sbx-evicted",
+            "p",
+            SandboxPhase::Terminating,
+        )));
+        store.insert_member(deleting(member(
+            "sbx-evicted-failed",
+            "p",
+            SandboxPhase::Failed,
+        )));
+        store.insert_member(member("sbx-f-0", "p", SandboxPhase::Failed));
+
+        reconcile_pool(&pool("p", 1, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert_eq!(
+            *store.deleted.lock().expect("poisoned"),
+            vec!["sbx-f-0".to_owned()]
+        );
+        let events = store.events.lock().expect("poisoned").clone();
+        let reap = events
+            .iter()
+            .find(|e| e.reason == "ReapedFailed")
+            .expect("a ReapedFailed event is published");
+        assert!(reap.note.contains("Reaped 1 "), "note: {}", reap.note);
+    }
+
+    /// Defaults whose template `resourceVersion` is known, so an unannotated
+    /// `Running` member buckets as version-stale (issue #397).
+    fn versioned_defaults() -> WarmSandboxDefaults {
+        let mut d = resolved_defaults();
+        d.template_resource_version = Some("2".to_owned());
+        d
+    }
+
+    /// Notes of the events published with `reason`.
+    fn event_notes(store: &FakeWarmPoolStore, reason: &str) -> Vec<String> {
+        store
+            .events
+            .lock()
+            .expect("poisoned")
+            .iter()
+            .filter(|e| e.reason == reason)
+            .map(|e| e.note.clone())
+            .collect()
+    }
+
+    /// Issue #112: the legacy `Paused` reclaim skips a member already being
+    /// deleted, and its event counts only the member actually deleted.
+    #[tokio::test]
+    async fn reclaim_skips_members_already_being_deleted() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        store.insert_member(deleting(member(
+            "sbx-paused-gone",
+            "p",
+            SandboxPhase::Paused,
+        )));
+        store.insert_member(member("sbx-paused-live", "p", SandboxPhase::Paused));
+
+        reconcile_pool(&pool("p", 1, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert_eq!(
+            *store.deleted.lock().expect("poisoned"),
+            vec!["sbx-paused-live".to_owned()]
+        );
+        let notes = event_notes(&store, "ReclaimedStale");
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("Reclaimed 1 "), "note: {}", notes[0]);
+    }
+
+    /// Issue #112: with only deleting legacy members there is nothing to
+    /// reclaim: no delete and no `ReclaimedStale` event.
+    #[tokio::test]
+    async fn reclaim_emits_nothing_when_all_legacy_members_are_deleting() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        store.insert_member(deleting(member(
+            "sbx-paused-gone",
+            "p",
+            SandboxPhase::Pausing,
+        )));
+
+        reconcile_pool(&pool("p", 1, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert!(store.deleted.lock().expect("poisoned").is_empty());
+        assert!(event_notes(&store, "ReclaimedStale").is_empty());
+    }
+
+    /// Issue #112: version-stale eviction skips a member already being
+    /// deleted, and its event counts only the member actually deleted.
+    #[tokio::test]
+    async fn version_stale_eviction_skips_members_already_being_deleted() {
+        let store = FakeWarmPoolStore::new().with_defaults(versioned_defaults());
+        store.insert_member(deleting(member(
+            "sbx-stale-gone",
+            "p",
+            SandboxPhase::Running,
+        )));
+        store.insert_member(member("sbx-stale-live", "p", SandboxPhase::Running));
+
+        reconcile_pool(&pool("p", 0, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert_eq!(
+            *store.deleted.lock().expect("poisoned"),
+            vec!["sbx-stale-live".to_owned()]
+        );
+        let notes = event_notes(&store, "EvictedVersionStale");
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("Evicted 1 "), "note: {}", notes[0]);
+    }
+
+    /// Issue #112: with only deleting version-stale members there is nothing
+    /// to evict: no delete and no `EvictedVersionStale` event.
+    #[tokio::test]
+    async fn version_stale_eviction_emits_nothing_when_all_are_deleting() {
+        let store = FakeWarmPoolStore::new().with_defaults(versioned_defaults());
+        store.insert_member(deleting(member(
+            "sbx-stale-gone",
+            "p",
+            SandboxPhase::Running,
+        )));
+
+        reconcile_pool(&pool("p", 0, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert!(store.deleted.lock().expect("poisoned").is_empty());
+        assert!(event_notes(&store, "EvictedVersionStale").is_empty());
+    }
+
+    /// Issue #112: the ceiling trim must not re-delete a `Running` member that
+    /// is already being deleted (an evicted member before it turns `Terminating`).
+    #[tokio::test]
+    async fn trim_skips_running_members_already_being_deleted() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        for n in ["sbx-p-0", "sbx-p-1", "sbx-p-2"] {
+            store.insert_member(deleting(member(n, "p", SandboxPhase::Running)));
+        }
+
+        reconcile_pool(&pool("p", 1, 1), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert!(store.deleted.lock().expect("poisoned").is_empty());
+    }
+
+    /// Issue #112: when every terminal member is already being deleted, there
+    /// is nothing to reap, so no delete and no `ReapedFailed` event.
+    #[tokio::test]
+    async fn reap_emits_nothing_when_all_terminal_members_are_deleting() {
+        let store = FakeWarmPoolStore::new().with_defaults(resolved_defaults());
+        store.insert_member(member("sbx-p-0", "p", SandboxPhase::Running));
+        store.insert_member(deleting(member(
+            "sbx-evicted",
+            "p",
+            SandboxPhase::Terminating,
+        )));
+
+        reconcile_pool(&pool("p", 1, 4), &store)
+            .await
+            .expect("reconcile ok");
+
+        assert!(store.deleted.lock().expect("poisoned").is_empty());
+        assert!(store
+            .events
+            .lock()
+            .expect("poisoned")
+            .iter()
+            .all(|e| e.reason != "ReapedFailed"));
     }
 
     /// An idle (no-work) heartbeat reconcile — the pool is already at its

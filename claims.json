@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "next_claim_seq": 603,
+  "next_claim_seq": 616,
   "next_claim_seq_seal": {
     "by": "server",
-    "mac": "16f97a726905d820c2f6f34875ea97e8e5dafe08ec06542a63044ccdbbc8bea5"
+    "mac": "0bc61d9d043017c0533e33192fba7e0429078b5b7884297a94d60d95b18d94b2"
   },
-  "next_evidence_seq": 888,
+  "next_evidence_seq": 903,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "9f7d49e57bc07390b5ec30340822c5f8e192574839baafbada9081d67a0549ee"
+    "mac": "e722c9ed45a9b7b07d3dbe800192faaaa9d560feccd8f6360167f85f7302ea73"
   },
   "claims": [
     {
@@ -32585,7 +32585,7 @@
       "status": {
         "state": "retired",
         "reason": "Superseded by issue #113: the ready deadline now measures from resumeBoundAt (first bound pass); only the schedule deadline still falls back to lastTransitionTime.",
-        "retired_at": "2026-12-03T23:55:58.743711138Z"
+        "retired_at": "2026-12-04T00:17:53.894086033Z"
       },
       "evidence": [
         {
@@ -32653,28 +32653,6 @@
             "by": "server",
             "mac": "a2639d65c63d5e602e4f055eddc47e4eaa04ca25d9145b725b92edca89866890"
           }
-        },
-        {
-          "id": "EVD-0883",
-          "kind": "test",
-          "locator": "filesystem_resume_without_stamps_starts_readiness_at_first_bound_pass (reconcile.rs:6141-6171), replacing filesystem_resume_without_last_attempt_measures_from_transition_time; resume_ready_anchor reconcile.rs:2027-2036",
-          "summary": "At head the same input (no resumeLastAttempt, lastTransitionTime 600 s old, Pod bound) now returns None on the first pass, because clear_awaiting_capacity stamps resumeBoundAt first; the old test asserted RestorePodLost. So the ready deadline no longer measures from lastTransitionTime for a bound Pod. The schedule deadline still does (resume_elapsed via resume_wait_anchor). The statement says the resume deadlines measure from lastTransitionTime, so it no longer holds for the ready deadline; this diff changed that behavior and the test that asserted it.",
-          "stance": "refutes",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/src/reconcile.rs",
-              "lines": {
-                "start": 6141,
-                "end": 6171
-              },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
-            }
-          },
-          "recorded_at": "2026-12-03T23:55:25.194804997Z",
-          "seal": {
-            "by": "server",
-            "mac": "085482bd5e27bd58627c485cf797aae2f397cae09c4eb6c38a8f8d0e005dbf50"
-          }
         }
       ],
       "verdicts": [
@@ -32704,26 +32682,13 @@
             "by": "server",
             "mac": "c6dbb89c41e4be2b1d8ab150dbbcb987a82089a38d62e2c1b0a01ed822304d7a"
           }
-        },
-        {
-          "verdict": "refuted",
-          "rationale": "This diff changed the behavior: with no resumeLastAttempt and a 600 s old lastTransitionTime, a bound Pod's ready deadline no longer fires on the first pass (the first bound pass stamps resumeBoundAt and the clock starts there); only the schedule deadline still uses lastTransitionTime. The #83 test that asserted the old outcome was rewritten. Fix: retire CLM-0429 and add a claim that the schedule deadline and the ready-deadline fallback (when resumeBoundAt is malformed) measure from lastTransitionTime when resumeLastAttempt is absent, or reword the claim to name the schedule deadline only.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0883"
-          ],
-          "recorded_at": "2026-12-03T23:55:31.208538536Z",
-          "seal": {
-            "by": "server",
-            "mac": "10f0805008be3fa6892a4ebcee5e0e2d14586583e695abd354293f9ceadd6566"
-          }
         }
       ],
       "created_at": "2026-12-03T13:49:28.921860566Z",
-      "updated_at": "2026-12-03T23:55:58.743711138Z",
+      "updated_at": "2026-12-04T00:17:53.894086033Z",
       "seal": {
         "by": "server",
-        "mac": "48e951fa7e8312ec0b3c97715251e8752caddc0062fa03d77f03dc4b4471d5b5"
+        "mac": "15a481a05bc2bf1b417b261615e619e56722fcc18966bc35fcce489538a1c6a2"
       }
     },
     {
@@ -36259,28 +36224,6 @@
             "by": "server",
             "mac": "d8a690af8de735b74c893314354748f9aa500a4e1561244f88569f2658ea029b"
           }
-        },
-        {
-          "id": "EVD-0884",
-          "kind": "inspection",
-          "locator": "crates/sandbawks-controller/src/reconcile.rs:1715 and 1973",
-          "summary": "At head both triggers still return unbound_resume_trigger on Ok(None); the diff only reformatted the neighbouring Ok(Some) arm (hunk at 1712).",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/src/reconcile.rs",
-              "lines": {
-                "start": 1713,
-                "end": 1716
-              },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
-            }
-          },
-          "recorded_at": "2026-12-03T23:55:25.237489498Z",
-          "seal": {
-            "by": "server",
-            "mac": "982bf20eac9bacc8eada65f10d6b84ebb4f5535e4825f8acd03569ff2185caef"
-          }
         }
       ],
       "verdicts": [
@@ -36297,26 +36240,13 @@
             "by": "server",
             "mac": "426bfe9f7e967d3f8c378e72c189ee5892b73ff7ff683292c009e7ad2cb4cfaa"
           }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "Re-audited at head: both triggers still delegate unbound Pods to the shared probe.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0884"
-          ],
-          "recorded_at": "2026-12-03T23:55:31.246741182Z",
-          "seal": {
-            "by": "server",
-            "mac": "22f3c4ce23894ae5e65f5660e4c02b64cbbe0dfeb9a32597486006be78dd355a"
-          }
         }
       ],
       "created_at": "2026-12-03T14:59:35.967619932Z",
-      "updated_at": "2026-12-03T23:55:31.246741182Z",
+      "updated_at": "2026-12-03T15:01:21.149748174Z",
       "seal": {
         "by": "server",
-        "mac": "e8dead10079eb2af26d12d704ab730e34c6f59d92b6c6da105f673338776b5ea"
+        "mac": "eb8eab51419ebc0ac4611e7dc48f9ae281b17bdd3e7613fa374d27caa963442f"
       }
     },
     {
@@ -41064,28 +40994,6 @@
             "by": "server",
             "mac": "95c45d98f7cfa118467a0dab226e45b012297f673143e2ce8098b7d3cd8f7b88"
           }
-        },
-        {
-          "id": "EVD-0885",
-          "kind": "inspection",
-          "locator": "crates/sandbawks-controller/src/reconcile.rs:2508-2540 (clear_awaiting_capacity), sandbox.md:503",
-          "summary": "clear_awaiting_capacity still sets AwaitingCapacity=False with reason PodScheduled when it was True on bind; the diff only adds the stamp. The row's claims are unchanged; the anchor moved because a row was inserted above it.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/src/reconcile.rs",
-              "lines": {
-                "start": 2508,
-                "end": 2540
-              },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
-            }
-          },
-          "recorded_at": "2026-12-03T23:55:25.280089319Z",
-          "seal": {
-            "by": "server",
-            "mac": "7e245256660de3c68cce4f14245f433b08adf182fb1a3ed74514b49687ab1436"
-          }
         }
       ],
       "verdicts": [
@@ -41114,26 +41022,13 @@
             "by": "server",
             "mac": "e92d2468bf23311a076a20cbfdf72561ecb1911b84e27a5b965c69ec8e39a87c"
           }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "Re-audited at head: the bind-time clearing behavior in the row is unchanged by this diff.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0885"
-          ],
-          "recorded_at": "2026-12-03T23:55:31.283360632Z",
-          "seal": {
-            "by": "server",
-            "mac": "b1963ac6277e91f116b013bc80ca9d406c1a7e147100a0567cf3df4c81deb4cb"
-          }
         }
       ],
       "created_at": "2026-12-03T16:32:31.466538740Z",
-      "updated_at": "2026-12-03T23:55:31.283360632Z",
+      "updated_at": "2026-12-03T16:36:03.238145534Z",
       "seal": {
         "by": "server",
-        "mac": "a8ddb4ba7a818eda7b8ec5054fcb4b304f93fd9de54dd89cc0f2b572439b16a2"
+        "mac": "268cc0e96ac5ebca39a1bdae0df2b113d65c9a9c59c2c0ffdae4cf6d94c0ea60"
       }
     },
     {
@@ -44228,6 +44123,1105 @@
     },
     {
       "id": "CLM-0585",
+      "statement": "Issue #112: the warm-pool reaper no longer re-deletes Sandboxes that already have a deletionTimestamp, so capacity eviction's foreground delete is not stripped and the one-in-flight gate holds.",
+      "kind": "functional",
+      "level": "system",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "https://github.com/hypotheosis/Sandbawks/issues/112 (Proposed fix, first bullet)",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0876",
+          "kind": "analysis",
+          "locator": "children of CLM-0585",
+          "summary": "The reap path (the one in the reported timeline) is fixed and tested, with the event count correct. The sibling requirement for other pool-side delete paths is refuted for the plan.delete ceiling trim, which can still background-delete a Running-phase member that already carries a deletionTimestamp.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-03T23:52:03.002432282Z",
+          "seal": {
+            "by": "server",
+            "mac": "c21bb5ab72e966358536f46c0dddd97387bd97f7a4b468c9786755d663370ccd"
+          }
+        },
+        {
+          "id": "EVD-0881",
+          "kind": "analysis",
+          "locator": "children of CLM-0585",
+          "summary": "Re-audit at 9831271: the reap path (CLM-0586), event count (CLM-0587) and the other delete paths including the plan.delete trim (CLM-0588) are all supported, so no Failed/Terminating, stale, version-stale or Running-but-deleting member is background-deleted by the pool reconcile.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T23:53:50.165963017Z",
+          "seal": {
+            "by": "server",
+            "mac": "2be1da2a49ba13c267e493cdabf742a54998b6fd3719a5233aa401204fa2cc4f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "The reaper path is fixed, but the child covering the other delete paths is refuted (plan.delete trim). Fix: close the plan.delete trim gap described on the other-delete-paths claim, then re-audit.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0876"
+          ],
+          "recorded_at": "2026-12-03T23:52:21.077414202Z",
+          "seal": {
+            "by": "server",
+            "mac": "92816b752abb04773fad6a4df76b51a8961a10d0a96f1fa742905cceca5d86e4"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "All three children are supported at head 9831271.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0881"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.276017136Z",
+          "seal": {
+            "by": "server",
+            "mac": "45bd299208b2f8ac2267d395c4f6fa3c1b2ec5342b14b04894bca494e956c2ce"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:54:06.276017136Z",
+      "seal": {
+        "by": "server",
+        "mac": "9ca42b29726391d6f4def84f043e7b3e9666bd6b9e03e282ef3ac3ef11977adc"
+      }
+    },
+    {
+      "id": "CLM-0586",
+      "statement": "reconcile_pool's Failed/Terminating reap loop skips members with a deletionTimestamp and still deletes members without one.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 4,
+      "verification_method": "test",
+      "source": "Issue #112 requirement: members without one are still reaped",
+      "source_anchor": {
+        "path": "crates/sandbawks-controller/src/warm_pool.rs",
+        "lines": {
+          "start": 1065,
+          "end": 1075
+        },
+        "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+      },
+      "derived_from": [
+        "CLM-0585"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0863",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:344-353,1072-1075",
+          "summary": "The reap loop iterates not_deleting(&members.failed), which filters on deletion_timestamp.is_none(); members without a timestamp stay in the list and are deleted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1062,
+                "end": 1075
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.568931113Z",
+          "seal": {
+            "by": "server",
+            "mac": "b0bd6fc8370d34ccfe5357d2e0e7557892b71061f5cc0141fa2d19471ae54d62"
+          }
+        },
+        {
+          "id": "EVD-0864",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::reap_skips_members_already_being_deleted",
+          "summary": "With two deleting terminal members (Terminating, Failed) and one plain Failed, the test asserts store.deleted == [\"sbx-f-0\"] exactly. Passed in my rerun (27 passed, 0 failed for the warm_pool filter). With not_deleting temporarily made a no-op filter, this test FAILED (change reverted, tree clean).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1863,
+                "end": 1896
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.615297699Z",
+          "seal": {
+            "by": "server",
+            "mac": "f1ea5da849dd0a97200980f63f28efdb747d9dcbfdd95fd87a42ab68ed9229c7"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code filters on deletionTimestamp and the test asserts only the plain Failed member is deleted; it fails when the filter is removed.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0863",
+            "EVD-0864"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.740628994Z",
+          "seal": {
+            "by": "server",
+            "mac": "05006361a7a3e106c1be0ab807ce013ae3ec68fbd44024616266e078b4664e99"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:52:20.740628994Z",
+      "seal": {
+        "by": "server",
+        "mac": "d7d04ae00b082f53a1acedcb4c07115abd19934c42035a6b4952e3625b94b9b1"
+      }
+    },
+    {
+      "id": "CLM-0587",
+      "statement": "The ReapedFailed event is published only when at least one member was actually deleted, and its count equals the number deleted this pass.",
+      "kind": "functional",
+      "level": "unit",
+      "integrity_level": 3,
+      "verification_method": "test",
+      "source": "Issue #112 requirement: ReapedFailed event counts only members actually deleted",
+      "derived_from": [
+        "CLM-0585"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0865",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:1085-1100",
+          "summary": "The ReapedFailed event is guarded by !reap.is_empty() and formats reap.len(); reap is the same filtered list that is deleted.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1085,
+                "end": 1100
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.655567775Z",
+          "seal": {
+            "by": "server",
+            "mac": "8c2751324dd4a8482896b2aa227236ae35883c0402281f9e05459d866a69ad16"
+          }
+        },
+        {
+          "id": "EVD-0866",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::reap_",
+          "summary": "reap_skips_members_already_being_deleted asserts the ReapedFailed note contains \"Reaped 1 \" (one of three terminal members actually deleted); reap_emits_nothing_when_all_terminal_members_are_deleting asserts no ReapedFailed event. Both pass at HEAD and both fail with the filter neutralised.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1863,
+                "end": 1920
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.697703528Z",
+          "seal": {
+            "by": "server",
+            "mac": "bc13b3ef73687c0886cc5782e2df5346675f8198d5a88e4bda0a4efed33bd115"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Event guard and count use the filtered list; two tests assert the count and the absence, and fail without the fix.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0865",
+            "EVD-0866"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.778327482Z",
+          "seal": {
+            "by": "server",
+            "mac": "920d3db0754e3cef3b9a8d04c798a22967e261969cb7cfecdcba9ac73b00cfc6"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:52:20.778327482Z",
+      "seal": {
+        "by": "server",
+        "mac": "d7a13b9522f1604f2c8dd04d87f95e02afe810c396a4f18dfc31264c87fe9af2"
+      }
+    },
+    {
+      "id": "CLM-0588",
+      "statement": "Every other pool-side delete path in reconcile_pool that can hit an evicted (deletionTimestamp-bearing) member skips it: the legacy paused reclaim, the version-stale eviction, and the plan.delete ceiling trim.",
+      "kind": "functional",
+      "level": "component",
+      "integrity_level": 4,
+      "verification_method": "analysis",
+      "source": "Issue #112 requirement: other pool-side delete paths that can hit an evicted member should be treated the same",
+      "derived_from": [
+        "CLM-0585"
+      ],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0867",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:1036-1056",
+          "summary": "Reclaim (1045) and version-stale eviction (1054) use not_deleting. The ceiling trim at 1038 still iterates plan.delete unfiltered.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1056
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.739676549Z",
+          "seal": {
+            "by": "server",
+            "mac": "f610fcc8f33a7fbbbdb34439e9ffc4f525ea7a8626173c2b0cd871745fbad5ee"
+          }
+        },
+        {
+          "id": "EVD-0868",
+          "kind": "analysis",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:244-262 (PoolMembers::bucket), 389-401 (plan_pool), 1038",
+          "summary": "bucket() buckets by phase only; a member with a deletionTimestamp whose phase is still Running (the window before its reconcile moves it to Terminating) lands in ready. plan_pool counts it in warm and may select it for plan.delete when warm > max_ready, and delete_sandbox then issues a background DELETE on it, the same finalizer-stripping call the issue describes. No deletionTimestamp filter exists on this path, so the requirement that other delete paths be treated the same is not met.",
+          "stance": "refutes",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1040
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.780534197Z",
+          "seal": {
+            "by": "server",
+            "mac": "ac7e33e8763cf017a4d367c03dd9d9c70f083bccbacac0af50536fa69c31d151"
+          }
+        },
+        {
+          "id": "EVD-0877",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:991-1000 at 9831271",
+          "summary": "plan.delete.retain drops every name matching a ready member with a deletionTimestamp, so the trim at the delete loop never names one. Reclaim and version-stale remain filtered by not_deleting. The deleted metric and trim event use the retained plan.delete.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 988,
+                "end": 1000
+              },
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:49.924815426Z",
+          "seal": {
+            "by": "server",
+            "mac": "792418e6620c2d84d2ccb6fa14c7b5c8a68a3e4bcf393fd44fa1a907f51b67d0"
+          }
+        },
+        {
+          "id": "EVD-0878",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::trim_skips_running_members_already_being_deleted",
+          "summary": "Three Running members all with a deletionTimestamp, pool max 1: the test asserts store.deleted is empty. Passed in my rerun (28 passed, 0 failed for the warm_pool filter). With the retain predicate replaced by false, the test FAILED at the assertion (reverted, tree clean).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1905,
+                "end": 1919
+              },
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:49.966644859Z",
+          "seal": {
+            "by": "server",
+            "mac": "d38d7adbd53d9e2557deb91d779535d831fb38dcf883c4bc7cb6c474554f8bf3"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "refuted",
+          "rationale": "Reclaim and version-stale are covered, but the plan.delete trim at warm_pool.rs:1038 is not: bucket() puts a Running-phase member with a deletionTimestamp into ready, and plan_pool may select it when ready exceeds max_ready, so it gets a background delete. The reclaim and version-stale skips also have no test. Fix: filter deleting members out of members.ready (or out of plan_pool's candidate set and its warm count) so plan.delete never names a member with a deletionTimestamp, and add a test where a Running member with a deletionTimestamp sits over max_ready and is not deleted.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0868"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.815815648Z",
+          "seal": {
+            "by": "server",
+            "mac": "5df6d0b770dee29b434f54719f5b4ebb57bcc628e71712232c0ee4f9763ba0f0"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "At 9831271 all three paths skip deleting members; the trim is covered by a test that fails when the guard is disabled. Supersedes the earlier refutation.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0877",
+            "EVD-0878"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.242413323Z",
+          "seal": {
+            "by": "server",
+            "mac": "775a44aa5ddb36d4717223fd63c085dadb443eacfc79853df31e6a0d3fc82ac6"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:54:06.242413323Z",
+      "seal": {
+        "by": "server",
+        "mac": "e00689eac09f2f2706b7c88156133567be61c70ed054bb9ed68428223d188d85"
+      }
+    },
+    {
+      "id": "CLM-0589",
+      "statement": "PR body: the version-stale eviction and legacy paused reclaim skip members with a deletionTimestamp, and the EvictedVersionStale and ReclaimedStale events and the `deleted` metric count only members actually deleted.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"the `Failed`/`Terminating` reap, version-stale eviction and legacy paused reclaim skip members with a `deletionTimestamp`. The `ReapedFailed`, `EvictedVersionStale` and `ReclaimedStale` events and the `deleted` metric count only members actually deleted.\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0869",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:1045,1054,1118-1145,1283",
+          "summary": "reclaim and evict are not_deleting-filtered; ReclaimedStale and EvictedVersionStale events are guarded by and format reclaim/evict lengths; deleted metric = plan.delete.len() + reclaim.len() + evict.len() + reap.len(). Statement matches code. (No test exercises the reclaim/evict skip.)",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1043,
+                "end": 1056
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.819081128Z",
+          "seal": {
+            "by": "server",
+            "mac": "f4e37cc875480930f6f3b1033c6a7de575d3d30ae54762e7a0e7e171a1565189"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code at the cited lines matches the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0869"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.855519742Z",
+          "seal": {
+            "by": "server",
+            "mac": "62b4cc703982aea0efc37d44168762b3974fec596ce1d6277265285864d7b7da"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:52:20.855519742Z",
+      "seal": {
+        "by": "server",
+        "mac": "d092170221a0af341cc4b029f782276789988a453cbc180afb7ef93d6a565b54"
+      }
+    },
+    {
+      "id": "CLM-0590",
+      "statement": "PR body: the plan.delete ceiling trim is unchanged and acts only on Running members.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "analysis",
+      "source": "PR body: \"Not changed: the `plan.delete` ceiling trim, which acts on `Running` members and was not part of the reported timeline.\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR body wording changed in the follow-up commit: the trim bullet no longer says the trim is unchanged. Superseded by a claim on the new wording.",
+        "retired_at": "2026-12-03T23:53:50.001382606Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0870",
+          "kind": "analysis",
+          "locator": "git diff origin/main..HEAD -- crates/sandbawks-controller/src/warm_pool.rs; warm_pool.rs:244-262",
+          "summary": "The diff does not touch the plan.delete loop (unchanged, true). plan.delete is drawn from members.ready, which bucket() fills with Running-phase members regardless of deletionTimestamp, so a Running member that is already being deleted can be in it. The PR body gives this as the reason the path is irrelevant but the omission is the gap the requirement names; the body does not say a deleting Running member can be trimmed.",
+          "stance": "neutral",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1040
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.861998862Z",
+          "seal": {
+            "by": "server",
+            "mac": "36a9c8d21d135bd5f8fe00087942fcb07ecd5b6d93ba8722efbd8a86a162e582"
+          }
+        },
+        {
+          "id": "EVD-0875",
+          "kind": "inspection",
+          "locator": "crates/sandbawks-controller/src/warm_pool.rs:1036-1040,389-401",
+          "summary": "The plan.delete loop is textually unchanged by the diff and plan_pool selects only from members.ready (Running phase).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1036,
+                "end": 1040
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:52:02.963816891Z",
+          "seal": {
+            "by": "server",
+            "mac": "d2418b64cfc07927d0281ebb083d0194c1c0f4c7f0a6d415afbc4f9873380714"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Literally true: the loop is unchanged and draws from Running-phase members. Caveat in neutral evidence: those members can already be deleting, so the stated reason for leaving it alone is incomplete.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0875"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.892957369Z",
+          "seal": {
+            "by": "server",
+            "mac": "558943a15015174157f696f86497e6873b7733442277bef6d7c298daf8247d1a"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:53:50.001382606Z",
+      "seal": {
+        "by": "server",
+        "mac": "4c19e89f94e9f8a6408976ff048db703dfb5f1c18fcb0dee624abe0741be7a4d"
+      }
+    },
+    {
+      "id": "CLM-0591",
+      "statement": "PR body: two unit tests were added, one where a terminal member with a deletionTimestamp is not deleted and the event counts only the other, and one with no delete and no ReapedFailed event when all terminal members are already deleting; both fail without the fix.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Two unit tests: a terminal member with a `deletionTimestamp` is not deleted and the event counts only the other one; no delete and no `ReapedFailed` event when all terminal members are already deleting.\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR body now says three unit tests; superseded by a claim on the new wording.",
+        "retired_at": "2026-12-03T23:53:50.035022349Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0871",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::reap_ (with not_deleting neutralised, then restored)",
+          "summary": "Exactly two new tests (reap_skips_members_already_being_deleted at :1865, reap_emits_nothing_when_all_terminal_members_are_deleting at :1899) match the described scenarios. With the filter replaced by a no-op both FAILED while pre-existing reap_emits_warning_event passed; restored afterwards, git status clean.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1852,
+                "end": 1920
+              },
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:55.903859084Z",
+          "seal": {
+            "by": "server",
+            "mac": "ba0f63ea48ed9ea7707ae83f62937c10ef2792abb3fd86d44ec68d626eba2443"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Two matching tests exist, pass, and both fail with the fix neutralised.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0871"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.930420485Z",
+          "seal": {
+            "by": "server",
+            "mac": "ddcf02df795de7a3060a51fb187c4b6bc1836d50d897a9c63ece25a71151233d"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:53:50.035022349Z",
+      "seal": {
+        "by": "server",
+        "mac": "a0fc803964b3e295c2cf29f0f2e22cdd44a742977893dee27e6bf33b6bfa4db0"
+      }
+    },
+    {
+      "id": "CLM-0592",
+      "statement": "PR body: `just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed with 1359 tests passed and 0 failed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`just check` ... passed: 1359 tests passed, 0 failed.\"",
+      "derived_from": [],
+      "artifacts": [
+        "target/i112-logs/check.log"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR body now says 1360; the 1359 statement was refuted and is superseded by a claim on the new wording.",
+        "retired_at": "2026-12-03T23:54:34.952866241Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0872",
+          "kind": "log",
+          "locator": "target/i112-logs/check.log (fmt-check, clippy -D warnings, cargo test --workspace --all-targets; trailing \"done 0\")",
+          "summary": "Log shows the three recipe commands, clippy Finished with only manifest warnings (unused dependency, not lint failures), 76 \"test result\" lines each with 0 failed, 1359 \"test ... ok\" lines, no FAILED, final exit marker \"done 0\". I did not rerun the full workspace; I reran the warm_pool filter (27 passed, 0 failed) and cargo fmt --check (exit 0). The log's HEAD is not recorded in the log itself.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T23:51:55.941700411Z",
+          "seal": {
+            "by": "server",
+            "mac": "0843b11d43267c11e695ce567ebc621c0dac13b3f3c5e4defb488bca985c8f47"
+          }
+        },
+        {
+          "id": "EVD-0879",
+          "kind": "log",
+          "locator": "target/i112-logs/check2.log",
+          "summary": "The gate on HEAD 9831271 ran the same three commands (fmt-check, clippy -D warnings, test --workspace --all-targets), shows 1360 \"test ... ok\" lines, 0 FAILED, 0 test-result lines with failures, exit marker done 0. The PR body still says 1359, which describes the older check.log, not the head commit.",
+          "stance": "refutes",
+          "recorded_at": "2026-12-03T23:53:50.098041869Z",
+          "seal": {
+            "by": "server",
+            "mac": "0889b30142f91d7f80e3ed0062692a70829acb9291ecd56ad45a94f347fc0f03"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The log shows all three recipe commands, 1359 passing tests, zero failures and a zero exit marker. I corroborated the warm_pool subset and fmt myself.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0872"
+          ],
+          "recorded_at": "2026-12-03T23:52:20.966773478Z",
+          "seal": {
+            "by": "server",
+            "mac": "6b6461f2b8fe5cfe770f22dcaaab3f9bec56df2e1080670ee5c06e0e05a321bf"
+          }
+        },
+        {
+          "verdict": "refuted",
+          "rationale": "The PR body still states 1359 passed, but the gate on the head commit (check2.log) shows 1360. Fix: change the PR body's Validation line to \"1360 tests passed, 0 failed\" (target/i112-logs/check2.log).",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0879"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.308056893Z",
+          "seal": {
+            "by": "server",
+            "mac": "d7f56358214247a930f70eee597d4c17a0a04c76b11b4384ed9e9e9eaf7cbc52"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:54:34.952866241Z",
+      "seal": {
+        "by": "server",
+        "mac": "918c3957f9338ff1d7270915fc10397507c580dea14b9d089966a6ea8a55c772"
+      }
+    },
+    {
+      "id": "CLM-0593",
+      "statement": "PR body: `just fmt` passed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"`just fmt` passed\"",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "retired",
+        "reason": "PR body fmt line was reworded to \"cargo fmt --all -- --check clean\"; superseded by a claim on the new wording.",
+        "retired_at": "2026-12-03T23:53:50.066362833Z"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0873",
+          "kind": "log",
+          "locator": "cargo fmt --all -- --check",
+          "summary": "Exits 0 at HEAD 983ccb9, so the workspace is formatted. That the `just fmt` command itself was run is not recorded anywhere I can read.",
+          "stance": "neutral",
+          "recorded_at": "2026-12-03T23:51:55.977342372Z",
+          "seal": {
+            "by": "server",
+            "mac": "1a5e33ac3ae64dc8a9c09d836119da5f43142eeed450b8c50ee0f205ffbd2b96"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "not_enough_info",
+          "rationale": "The tree is formatted, but nothing records that `just fmt` was run. Fix: drop the line from the PR body or replace it with \"cargo fmt --all -- --check clean\", which the fmt-check step in check.log already shows.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0873"
+          ],
+          "recorded_at": "2026-12-03T23:52:21.003775323Z",
+          "seal": {
+            "by": "server",
+            "mac": "760476b0fd7ac17a75fedc20d19dacf2fea014b5204bfb6732baedf1b8dd9beb"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:53:50.066362833Z",
+      "seal": {
+        "by": "server",
+        "mac": "9fc4d02b9ed26b3c8efaa6b48f0a70ec4f8699030c6aae36e22b14aed59bf1ed"
+      }
+    },
+    {
+      "id": "CLM-0594",
+      "statement": "PR body: the issue's defence-in-depth gate hardening and an end-to-end eviction/reconcile/resume test were not added, and the changelog note was added.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "inspection",
+      "source": "PR body: \"Changelog note.\" and \"Out of scope, possible follow-up ... No end-to-end test ... was added\"",
+      "derived_from": [],
+      "artifacts": [
+        "changelog/20261203T234845Z-issue-112-reaper-skips-deleting.md"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0874",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD",
+          "summary": "Diff is two files: the new changelog/20261203T234845Z-issue-112-reaper-skips-deleting.md and warm_pool.rs. No change to the eviction gate (reconcile.rs/store.rs untouched) and no end-to-end test.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T234845Z-issue-112-reaper-skips-deleting.md",
+              "commit": "983ccb9dc2e4a7dbf40175b12db370c699760344"
+            }
+          },
+          "recorded_at": "2026-12-03T23:51:56.018595251Z",
+          "seal": {
+            "by": "server",
+            "mac": "5be2fce638423251abeaa4d65957da331ccd83da5762e1cc98785196e9d361fd"
+          }
+        },
+        {
+          "id": "EVD-0880",
+          "kind": "inspection",
+          "locator": "git diff --stat origin/main..HEAD (9831271)",
+          "summary": "At head the diff still adds the changelog note and changes only warm_pool.rs besides it; reconcile.rs and store.rs untouched, no end-to-end test. The changelog note does not mention the trim change (not claimed by the PR body).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "changelog/20261203T234845Z-issue-112-reaper-skips-deleting.md",
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:50.133255968Z",
+          "seal": {
+            "by": "server",
+            "mac": "12e97ebf3368055a6a595ee31a1f4cd5878abbaead87290898d0ad1b9abdb780"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "The diff contains the changelog note and the reaper change only; no gate or e2e test change.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0874"
+          ],
+          "recorded_at": "2026-12-03T23:52:21.040528447Z",
+          "seal": {
+            "by": "server",
+            "mac": "06819d3eaebbc65e351f0744f8bcc9cca5277ba22360cdcb742064cb7e39c67b"
+          }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Still holds at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0880"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.339547278Z",
+          "seal": {
+            "by": "server",
+            "mac": "12fbf6d89f0aec94bc45b3c9716406cd9d968b16310add3dc0728fce193b3d22"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:51:23.553603282Z",
+      "updated_at": "2026-12-03T23:54:06.339547278Z",
+      "seal": {
+        "by": "server",
+        "mac": "30b2fd44d1b531575199e593497bbaa1766ad34b3dbabc421b056fd5772fc62c"
+      }
+    },
+    {
+      "id": "CLM-0595",
+      "statement": "PR body: the plan.delete ceiling trim also drops Running members that already have a deletionTimestamp, with a test.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"The `plan.delete` ceiling trim also drops `Running` members that already have a `deletionTimestamp` (an evicted member before its own reconcile marks it `Terminating`), with a test.\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0882",
+          "kind": "test",
+          "locator": "warm_pool.rs:991-1000; cargo test -p sandbawks-controller warm_pool::tests::trim_skips_running_members_already_being_deleted",
+          "summary": "retain removes plan.delete names of ready members with a deletionTimestamp; the test passes and fails when the predicate is disabled.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 988,
+                "end": 1000
+              },
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:56.551602144Z",
+          "seal": {
+            "by": "server",
+            "mac": "322085cccb5cdc1765a8dd28e2ff3f9be1c18456a2708bae2f9b6f52d44ca0e2"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Code and test match the statement.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0882"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.371084134Z",
+          "seal": {
+            "by": "server",
+            "mac": "dc37da5dcaba9b23f0ea4c88a360594047af4f76f086f0543dcf9312c6d31d1c"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:53:50.200020532Z",
+      "updated_at": "2026-12-03T23:54:06.371084134Z",
+      "seal": {
+        "by": "server",
+        "mac": "78ae2c191baee8318d7ec0b1c8fd5c0086d9b2adba452b01510692a075e7a055"
+      }
+    },
+    {
+      "id": "CLM-0596",
+      "statement": "PR body: three unit tests were added (reap skip, no event when all deleting, trim skip) and each fails without its fix.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"Three unit tests (reap skip, no event when all deleting, trim skip)\"",
+      "derived_from": [],
+      "artifacts": [
+        "crates/sandbawks-controller/src/warm_pool.rs"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0883",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller warm_pool::tests::{reap_skips_members_already_being_deleted,reap_emits_nothing_when_all_terminal_members_are_deleting,trim_skips_running_members_already_being_deleted}",
+          "summary": "Exactly three new tests exist (warm_pool.rs:1865, 1905, 1918 region); all pass at head (28 passed in the warm_pool filter); each FAILED when its guard was neutralised (reap pair earlier at 983ccb9, trim test at 9831271).",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/warm_pool.rs",
+              "lines": {
+                "start": 1862,
+                "end": 1936
+              },
+              "commit": "98312719510edbb1d1920e46c2bb8ec056fca171"
+            }
+          },
+          "recorded_at": "2026-12-03T23:53:56.593377206Z",
+          "seal": {
+            "by": "server",
+            "mac": "033b35443da898233d204a1701f3cf195a7f3ca702c1b04892f5ce70943a1c91"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "Three tests exist, pass, and each fails without its guard.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0883"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.414414902Z",
+          "seal": {
+            "by": "server",
+            "mac": "5a5aa59f30fbd059a7a48787235d6ba3a7522dccd2860f97f154c7d0e26a89b7"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:53:50.200020532Z",
+      "updated_at": "2026-12-03T23:54:06.414414902Z",
+      "seal": {
+        "by": "server",
+        "mac": "372159af0a1b3c89862a360fa1d651531bf575f9a74072463a2ffe5450e16314"
+      }
+    },
+    {
+      "id": "CLM-0597",
+      "statement": "PR body: `cargo fmt --all -- --check` is clean.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 1,
+      "verification_method": "test",
+      "source": "PR body: \"`cargo fmt --all -- --check` clean (via `just check`)\"",
+      "derived_from": [],
+      "artifacts": [],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0884",
+          "kind": "log",
+          "locator": "cargo fmt --all -- --check; target/i112-logs/check2.log line 1",
+          "summary": "cargo fmt --all -- --check exits 0 at 9831271 (my run), and check2.log's fmt-check step precedes clippy and tests, which ran.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T23:53:56.630762583Z",
+          "seal": {
+            "by": "server",
+            "mac": "da4632292431ab9d925a8deee2cf0bf50460987e81d81ec4a8d7b092d192a65f"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "fmt --check exits 0 at head.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0884"
+          ],
+          "recorded_at": "2026-12-03T23:54:06.451517527Z",
+          "seal": {
+            "by": "server",
+            "mac": "11a94ce38be7c1ae7c0b2107acfc9de07d54ebc9f54a7ee34dd1392ea0e52771"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:53:50.200020532Z",
+      "updated_at": "2026-12-03T23:54:06.451517527Z",
+      "seal": {
+        "by": "server",
+        "mac": "620f1ac5c62810f79f0141bc5290e0bff72b6ddc518de5295e7da032eba08c23"
+      }
+    },
+    {
+      "id": "CLM-0598",
+      "statement": "PR body: `just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed with 1360 tests passed and 0 failed.",
+      "kind": "documentation",
+      "level": "artifact",
+      "integrity_level": 2,
+      "verification_method": "test",
+      "source": "PR body: \"`just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed: 1360 tests passed, 0 failed.\"",
+      "derived_from": [],
+      "artifacts": [
+        "target/i112-logs/check2.log"
+      ],
+      "tags": [
+        "from-issue:112",
+        "pr-narrative"
+      ],
+      "status": {
+        "state": "active"
+      },
+      "evidence": [
+        {
+          "id": "EVD-0885",
+          "kind": "log",
+          "locator": "target/i112-logs/check2.log",
+          "summary": "Log opens with the fmt-check and clippy -D warnings commands, then cargo test --workspace --all-targets. It has 1360 \"test ... ok\" lines, 76 \"test result\" lines all with 0 failed, 0 FAILED, no \"error\" lines, and ends after the last test binary. Correction to my earlier note: unlike check.log, check2.log has no trailing \"done 0\" marker, so the exit code is not recorded; completion is inferred from the log being whole. I reran the warm_pool subset (28 passed) and fmt --check (exit 0) at 9831271.",
+          "stance": "supports",
+          "recorded_at": "2026-12-03T23:54:38.237761270Z",
+          "seal": {
+            "by": "server",
+            "mac": "36a4a3b266c49a2e605d114cd582f64a71753aa6041dd34b2ffbf419cd39e878"
+          }
+        }
+      ],
+      "verdicts": [
+        {
+          "verdict": "supported",
+          "rationale": "check2.log shows 1360 passing tests and no failures, with fmt-check and clippy steps before them and no error lines. No exit-code marker, but the log is complete and a failing clippy or fmt step would have stopped before the tests ran.",
+          "auditor": "claude-sonnet-5-5",
+          "evidence_ids": [
+            "EVD-0885"
+          ],
+          "recorded_at": "2026-12-03T23:54:42.882968263Z",
+          "seal": {
+            "by": "server",
+            "mac": "a4175d2aa8fafa06b183af564add40ec75d5efa89776cf4eabe53faf37de0b42"
+          }
+        }
+      ],
+      "created_at": "2026-12-03T23:54:34.990802730Z",
+      "updated_at": "2026-12-03T23:54:42.882968263Z",
+      "seal": {
+        "by": "server",
+        "mac": "a89e58e6718b0a6dad651938d90211d571c586546b79d0f38c4882c40c31e19d"
+      }
+    },
+    {
+      "id": "CLM-0599",
       "statement": "Issue #113 is delivered: the resume ready deadline (readyDeadlineSeconds) is measured from when the resume Pod is first seen bound, so time spent unbound does not count against it, in both persistence modes.",
       "kind": "functional",
       "level": "system",
@@ -44246,42 +45240,42 @@
       },
       "evidence": [
         {
-          "id": "EVD-0882",
+          "id": "EVD-0886",
           "kind": "analysis",
-          "locator": "children of CLM-0585",
-          "summary": "Children cover the stamp, both modes' deadline checks, fallback, separate schedule budget, clearing points, both mode tests, CRD, docs and constraints. CLM-0602 (kind smoke not run) is not decidable but is not an issue requirement.",
+          "locator": "children of CLM-0599",
+          "summary": "Children cover the stamp, both modes' deadline checks, fallback, separate schedule budget, clearing points, both mode tests, CRD, docs and constraints; all are supported.",
           "stance": "supports",
-          "recorded_at": "2026-12-03T23:54:51.964727206Z",
+          "recorded_at": "2026-12-04T00:18:27.730088890Z",
           "seal": {
             "by": "server",
-            "mac": "e7c9c47e1c03eece8073a47d99516d689ffb6f3942bcab4ad2afa7c24e31802a"
+            "mac": "5f3903045741e9d2cf92f69b2030297ec3cc1e6019c61beb80cf169ca098ab87"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "All issue-requirement children are supported; the only undecided child is a PR-narrative note about the kind smoke.",
-          "auditor": "claude-sonnet-5-5",
+          "rationale": "All requirement children are supported (re-registered on top of main's ledger after the #114 merge).",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0882"
+            "EVD-0886"
           ],
-          "recorded_at": "2026-12-03T23:54:56.529703139Z",
+          "recorded_at": "2026-12-04T00:18:57.168986670Z",
           "seal": {
             "by": "server",
-            "mac": "3372b7ded6471965ced4809ff7248e5aeb34dc7a2aeabd307a1e58c144a67ee7"
+            "mac": "b767fd839ff80fe186d2a5347ae1dd4dbec3c09f940bf4ae2f68ee5c0b4b07f0"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:56.529703139Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.168986670Z",
       "seal": {
         "by": "server",
-        "mac": "e5aa44854935ec63cc8a6ae924036ef10a7e20df9e87de95fd5ee07bb6d6e934"
+        "mac": "56e4239f05e3879989a26797383cbec00aa5b027d259a0a85f08597edb1d6cc5"
       }
     },
     {
-      "id": "CLM-0586",
+      "id": "CLM-0600",
       "statement": "clear_awaiting_capacity stamps status.resumeBoundAt with the reconcile's now on the first bound pass (when it is unset), in the same status patch that clears AwaitingCapacity, and patches nothing when the condition is already False and the stamp is set.",
       "kind": "functional",
       "level": "unit",
@@ -44289,7 +45283,7 @@
       "verification_method": "test",
       "source": "Issue #113: stamp status.resumeBoundAt on first pass seeing pod_scheduled_node Some, where AwaitingCapacity is cleared",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs"
@@ -44302,10 +45296,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0863",
-          "kind": "inspection",
-          "locator": "crates/sandbawks-controller/src/reconcile.rs:2508-2540",
-          "summary": "clear_awaiting_capacity computes awaiting and unstamped, returns early if neither, sets resume_bound_at=now when unstamped, upserts AwaitingCapacity=False only when awaiting, then one patch_status and updates the in-memory sandbox.",
+          "id": "EVD-0887",
+          "kind": "test",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:2508-2540; filesystem_ready_deadline_counts_from_first_bound_pass",
+          "summary": "clear_awaiting_capacity computes awaiting and unstamped, returns early if neither, sets resume_bound_at=now when unstamped, clears AwaitingCapacity only when awaiting, then one patch_status. The test asserts the store holds the stamp equal to now after the first bound pass. No test covers the early return (code reading).",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -44314,63 +45308,40 @@
                 "start": 2508,
                 "end": 2540
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:24.895369802Z",
+          "recorded_at": "2026-12-04T00:18:27.774705075Z",
           "seal": {
             "by": "server",
-            "mac": "2f0ccf54a9a78f7ab3068ba02c7c7de5afe668c028873a916c91ec38c22ed73f"
-          }
-        },
-        {
-          "id": "EVD-0864",
-          "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --lib -- ready_deadline ready_anchor bound_immediately without_stamps (5 passed); filesystem_ready_deadline_counts_from_first_bound_pass asserts resume_bound_at == Some(now.to_rfc3339()) in the store after the first pass",
-          "summary": "Reran on head: 5 passed, 0 failed. The test asserts the store holds the stamp equal to now after the first bound pass. No test asserts the no-patch early return, which rests on code reading.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/src/reconcile.rs",
-              "lines": {
-                "start": 6212,
-                "end": 6252
-              },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
-            }
-          },
-          "recorded_at": "2026-12-03T23:54:24.938411389Z",
-          "seal": {
-            "by": "server",
-            "mac": "d6b48dc232c44de39afc6038ef0f095f0fa9d2ec986039ecc814fd4d7172769f"
+            "mac": "27ac8d8ef6dee9a0bcb339bc346e3bd5f5aedbf1674a6987574e8cf438ea633b"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Code and passing test show stamp and condition clear in one patch.",
-          "auditor": "claude-sonnet-5-5",
+          "rationale": "Code and passing test show the stamp and condition clear in one patch.",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0863",
-            "EVD-0864"
+            "EVD-0887"
           ],
-          "recorded_at": "2026-12-03T23:54:52.009010789Z",
+          "recorded_at": "2026-12-04T00:18:57.207787016Z",
           "seal": {
             "by": "server",
-            "mac": "c21769d34a2ac7272294e0e673c68549fc705b2c54d9d9d9d352bab5a24f38e3"
+            "mac": "6c7453c603e71f84fb9f52ebf55915d6fa2a544698237cc73e52bb8c399bcbc5"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.009010789Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.207787016Z",
       "seal": {
         "by": "server",
-        "mac": "00735e4f24ddf298a12f698ed326bc7ddd9855cf1c5fc83616fe80f5d9a89a46"
+        "mac": "3a0ec33b9597eab3226cfe8bd3da1092090623f4262b4c7a40f058ce060651df"
       }
     },
     {
-      "id": "CLM-0587",
+      "id": "CLM-0601",
       "statement": "filesystem_resuming_trigger step 3 measures the ready deadline from resume_ready_anchor (resumeBoundAt) rather than from resumeLastAttempt.",
       "kind": "functional",
       "level": "unit",
@@ -44378,7 +45349,7 @@
       "verification_method": "test",
       "source": "Issue #113: measure the ready deadline from resumeBoundAt in filesystem_resuming_trigger step 3",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs"
@@ -44391,10 +45362,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0865",
+          "id": "EVD-0888",
           "kind": "inspection",
           "locator": "crates/sandbawks-controller/src/reconcile.rs:1727-1740",
-          "summary": "Step 3 re-reads status after the bound pass and calls past_deadline(resume_ready_elapsed(&status, now), resume_ready_deadline()); resume_ready_elapsed uses resume_ready_anchor. No remaining use of resume_elapsed in this step.",
+          "summary": "Step 3 re-reads status after the bound pass and calls past_deadline(resume_ready_elapsed(&status, now), resume_ready_deadline()); resume_ready_elapsed uses resume_ready_anchor. The filesystem test exercises it.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -44403,40 +45374,40 @@
                 "start": 1727,
                 "end": 1740
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:24.980263632Z",
+          "recorded_at": "2026-12-04T00:18:27.817912105Z",
           "seal": {
             "by": "server",
-            "mac": "75d6c0dc7723f101a6df8ee945f7cfa561ebd3a16afced95133651428131c0a3"
+            "mac": "47c084a59ce0573614abf57d7441d9b792b555dd64dd68380b0c0b5b7b0bd855"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Step 3 uses resume_ready_elapsed; the filesystem test (CLM-0593 evidence) exercises it.",
-          "auditor": "claude-sonnet-5-5",
+          "rationale": "Step 3 uses resume_ready_elapsed; the filesystem test exercises it.",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0865"
+            "EVD-0888"
           ],
-          "recorded_at": "2026-12-03T23:54:52.045906986Z",
+          "recorded_at": "2026-12-04T00:18:57.247566086Z",
           "seal": {
             "by": "server",
-            "mac": "6a5d53bfa565e669ef9e7ae3735b16c1814bce31fe05f1f192629b36cbcb4d0a"
+            "mac": "fa119ae9bee64157e28248f70a5ee878b202d71dc59ae658935167979df4fde0"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.045906986Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.247566086Z",
       "seal": {
         "by": "server",
-        "mac": "151cbe208b617d9245d14b3fde4a92d88d786fb784332d46079e940ab2c7ac62"
+        "mac": "b926c7133403feedeb7f7fad7301d72afa04054ef0751acf9a0b982b65c62bf5"
       }
     },
     {
-      "id": "CLM-0588",
+      "id": "CLM-0602",
       "statement": "resuming_trigger (snapshot mode) measures the ready deadline from resume_ready_anchor (resumeBoundAt) rather than from resumeLastAttempt.",
       "kind": "functional",
       "level": "unit",
@@ -44444,7 +45415,7 @@
       "verification_method": "test",
       "source": "Issue #113: measure the ready deadline from resumeBoundAt in resuming_trigger (snapshot mode)",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs"
@@ -44457,10 +45428,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0866",
+          "id": "EVD-0889",
           "kind": "inspection",
           "locator": "crates/sandbawks-controller/src/reconcile.rs:1946-1970",
-          "summary": "In the Ok(Some(node)) arm, clear_awaiting_capacity runs, status is re-read, and the deadline check uses resume_ready_elapsed; the earlier shared `elapsed` variable was removed.",
+          "summary": "In the Ok(Some(node)) arm clear_awaiting_capacity runs, status is re-read, and the deadline check uses resume_ready_elapsed. The snapshot test passes.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -44469,13 +45440,13 @@
                 "start": 1946,
                 "end": 1970
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.024396293Z",
+          "recorded_at": "2026-12-04T00:18:27.859985182Z",
           "seal": {
             "by": "server",
-            "mac": "f44057129c35cb65b921b320ffa91423a74003073a96cdd36251156974f955aa"
+            "mac": "bb92b9f34be39a5b1d4ff5c4c6f6b395b82b7940ed1af2236e8fe72c6360e70c"
           }
         }
       ],
@@ -44483,26 +45454,26 @@
         {
           "verdict": "supported",
           "rationale": "Snapshot-mode check uses resume_ready_elapsed; its test passes.",
-          "auditor": "claude-sonnet-5-5",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0866"
+            "EVD-0889"
           ],
-          "recorded_at": "2026-12-03T23:54:52.082423972Z",
+          "recorded_at": "2026-12-04T00:18:57.286328892Z",
           "seal": {
             "by": "server",
-            "mac": "4f5a9dc98f6326b7df53536920156af2fb165cf1eae3d0217b8b89d3dd29ceb7"
+            "mac": "85f5b117202a13d6122de2b87df0784dbb9f6fe0141e308c91bab97a62ce37a7"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.082423972Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.286328892Z",
       "seal": {
         "by": "server",
-        "mac": "9438e6bc7d7a16a22ff99f1267f70a9b05f6058fe39261d20fabda4070bf8152"
+        "mac": "7a1b4c0aef65d275c0da099965261fc11b17dd7da36fdcb4c4f0c7b7f510db59"
       }
     },
     {
-      "id": "CLM-0589",
+      "id": "CLM-0603",
       "statement": "resume_ready_anchor falls back to resume_wait_anchor (resumeLastAttempt, then lastTransitionTime) when resumeBoundAt is absent or malformed.",
       "kind": "functional",
       "level": "unit",
@@ -44510,7 +45481,7 @@
       "verification_method": "test",
       "source": "Issue #113: fall back to resumeLastAttempt when absent",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs"
@@ -44523,10 +45494,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0867",
+          "id": "EVD-0890",
           "kind": "test",
-          "locator": "resume_ready_anchor_prefers_bound_stamp_then_legacy_anchor (reconcile.rs:6173); resume_ready_anchor at reconcile.rs:2027-2036",
-          "summary": "Test asserts the anchor is resumeLastAttempt when the stamp is absent, resumeBoundAt when valid, and resumeLastAttempt again when the stamp is \"not-a-time\". It does not cover the lastTransitionTime fallback, which comes from resume_wait_anchor (existing code). Passed on rerun.",
+          "locator": "resume_ready_anchor_prefers_bound_stamp_then_legacy_anchor (reconcile.rs:6173)",
+          "summary": "Test asserts the anchor is resumeLastAttempt when the stamp is absent, resumeBoundAt when valid, and resumeLastAttempt again when malformed. The lastTransitionTime step is the unchanged resume_wait_anchor.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -44535,13 +45506,13 @@
                 "start": 6173,
                 "end": 6196
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.066887648Z",
+          "recorded_at": "2026-12-04T00:18:27.903177952Z",
           "seal": {
             "by": "server",
-            "mac": "2ec680732065fdc69e235419ccb48d53508dec10697429d7cf031e66efb6e75e"
+            "mac": "901fffe4ae6fa5add3c57ebc5aec90e274722c9a2fc9977a1826e2c88237a2b2"
           }
         }
       ],
@@ -44549,26 +45520,26 @@
         {
           "verdict": "supported",
           "rationale": "Test covers absent and malformed fallback to resumeLastAttempt; the lastTransitionTime step is the unchanged resume_wait_anchor.",
-          "auditor": "claude-sonnet-5-5",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0867"
+            "EVD-0890"
           ],
-          "recorded_at": "2026-12-03T23:54:52.118384675Z",
+          "recorded_at": "2026-12-04T00:18:57.324223396Z",
           "seal": {
             "by": "server",
-            "mac": "0cd8de57ad19ded7d1546ddd08ead90053fa0cb060b6446e6d71d9f884c159df"
+            "mac": "32a37879ae07f87790914a2f1170d8439e2721376110e7ded5bb2079bc11b0b8"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.118384675Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.324223396Z",
       "seal": {
         "by": "server",
-        "mac": "932703d01454b4ea8d30e85369056741c20e10bb98559c39d7f76448b2cce7dd"
+        "mac": "75622527e2b0756fbbd57645ff51306453e23d9a2f17b67b0bd36fa28544d9ed"
       }
     },
     {
-      "id": "CLM-0590",
+      "id": "CLM-0604",
       "statement": "The schedule deadline still measures from resumeLastAttempt (resume_elapsed), so the scheduling and readiness budgets are separate.",
       "kind": "functional",
       "level": "unit",
@@ -44576,7 +45547,7 @@
       "verification_method": "analysis",
       "source": "Issue #113: keep scheduling and readiness budgets separate",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs"
@@ -44589,10 +45560,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0868",
+          "id": "EVD-0891",
           "kind": "analysis",
-          "locator": "crates/sandbawks-controller/src/reconcile.rs:2236-2242 (unbound_resume_trigger) and git grep resume_elapsed",
-          "summary": "unbound_resume_trigger still passes resume_elapsed(&status, now) (anchor resumeLastAttempt) to unschedulable_verdict with the schedule deadline and eviction grace; the diff does not touch resume_elapsed or resume_wait_anchor. Only the two ready-deadline checks use resume_ready_elapsed.",
+          "locator": "crates/sandbawks-controller/src/reconcile.rs:2236-2242 (unbound_resume_trigger)",
+          "summary": "unbound_resume_trigger still passes resume_elapsed (anchor resumeLastAttempt) to unschedulable_verdict with the schedule deadline and eviction grace; only the two ready-deadline checks use resume_ready_elapsed.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -44601,13 +45572,13 @@
                 "start": 2236,
                 "end": 2242
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.109548184Z",
+          "recorded_at": "2026-12-04T00:18:27.944987968Z",
           "seal": {
             "by": "server",
-            "mac": "da2c28c7b958bd2e84e7eaa76e895682f82aadc48a5507814917935b6b7475b0"
+            "mac": "217157c59bb5ac31077a5fcb16c2067405a21acaadf3a58200c19efc674fc149"
           }
         }
       ],
@@ -44615,26 +45586,26 @@
         {
           "verdict": "supported",
           "rationale": "Schedule and eviction-grace logic still use the untouched resume_elapsed.",
-          "auditor": "claude-sonnet-5-5",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0868"
+            "EVD-0891"
           ],
-          "recorded_at": "2026-12-03T23:54:52.154947212Z",
+          "recorded_at": "2026-12-04T00:18:57.362909981Z",
           "seal": {
             "by": "server",
-            "mac": "e6049789080bdb48184dcac988d3da3cd3118bbaa8e169a8a4a51c15d8981c55"
+            "mac": "0bcdf29aa9765593ff0b2a9b3ed461be5853de8b2eb02f80737136dd31eec36f"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.154947212Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.362909981Z",
       "seal": {
         "by": "server",
-        "mac": "cea6da6e24e0dc445c24134cd025515dcb0f3b908c5bbdbaaf65d59bc23ef9f7"
+        "mac": "7c3cd19a37e1784e51d70db347c7e749c017c9c05d9cc9682d03043da7eacf83"
       }
     },
     {
-      "id": "CLM-0591",
+      "id": "CLM-0605",
       "statement": "resumeBoundAt is cleared to None wherever resume_last_attempt is re-stamped (the Paused-phase resume dispatch and the CreateRestorePod dispatch).",
       "kind": "functional",
       "level": "unit",
@@ -44642,7 +45613,7 @@
       "verification_method": "test",
       "source": "Task: clear the stamp when resumeLastAttempt is re-stamped",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs",
@@ -44656,10 +45627,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0869",
-          "kind": "inspection",
-          "locator": "crates/sandbawks-controller/src/reconcile.rs:4478-4482 and 4615-4620",
-          "summary": "Both assignments of new_status.resume_last_attempt (git grep shows only these two) are followed by new_status.resume_bound_at = None.",
+          "id": "EVD-0892",
+          "kind": "test",
+          "locator": "reconcile.rs:4478-4482, 4615-4620; tests/resume_capacity.rs:148,176; tests/reconcile.rs restore_pod_terminal_mid_resume_recreates_then_runs; store.rs CLEARABLE_STATUS_FIELDS",
+          "summary": "Both resume_last_attempt assignments are followed by resume_bound_at = None. filesystem_resume_stamps_resume_last_attempt_and_resets_count seeds a stale stamp on a Paused resume and asserts None; restore_pod_terminal_mid_resume_recreates_then_runs does the same for the recovery recreate. resumeBoundAt is in CLEARABLE_STATUS_FIELDS (store.rs:53) so the merge patch sends an explicit null, asserted by status_merge_patch_sends_explicit_null_for_clearable_fields.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -44668,106 +45639,48 @@
                 "start": 4612,
                 "end": 4620
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.151877118Z",
+          "recorded_at": "2026-12-04T00:18:27.986365643Z",
           "seal": {
             "by": "server",
-            "mac": "9361bbbe67f6971033b9653b8eeb07e9ea08495b01cb06c82a6a98d48b41098b"
-          }
-        },
-        {
-          "id": "EVD-0870",
-          "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --test resume_capacity (32 passed); filesystem_resume_stamps_resume_last_attempt_and_resets_count, tests/resume_capacity.rs:148,176",
-          "summary": "Seeds resume_bound_at=FAR_PAST on a Paused sandbox, resumes it, asserts resume_bound_at None. Covers the Paused-phase dispatch only; the CreateRestorePod recreate/recovery dispatch (reconcile.rs:4619) has no test.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/tests/resume_capacity.rs",
-              "lines": {
-                "start": 140,
-                "end": 180
-              },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
-            }
-          },
-          "recorded_at": "2026-12-03T23:54:25.194370474Z",
-          "seal": {
-            "by": "server",
-            "mac": "b244691eb939bb02cdbf96a807990d8afa6c21cca2174fc37ed967143c032608"
-          }
-        },
-        {
-          "id": "EVD-0886",
-          "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --test reconcile restore_pod_terminal_mid_resume_recreates_then_runs; store.rs CLEARABLE_STATUS_FIELDS",
-          "summary": "At d927f86 the CreateRestorePod recovery-recreate site (reconcile.rs:4619) is tested: the test seeds a stale resumeBoundAt, reconciles a terminal Pod, and asserts resume_bound_at is None. resumeBoundAt is in CLEARABLE_STATUS_FIELDS (store.rs:53), so the merge patch sends an explicit null; status_merge_patch_sends_explicit_null_for_clearable_fields asserts it. Supersedes the earlier \"code reading only\" gap. Full gate: 1361 passed, 0 failed.",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/tests/reconcile.rs",
-              "lines": {
-                "start": 2415,
-                "end": 2430
-              },
-              "commit": "d927f86d0aaaff36bad33e544658a5ff216a1268"
-            }
-          },
-          "recorded_at": "2026-12-04T00:11:54.757776117Z",
-          "seal": {
-            "by": "server",
-            "mac": "a047a635fbfb5a5796c0a5f2238d91e9dfa196926f94dce6eb24693bc9686f35"
+            "mac": "e7f7688563e8a561093bc09099c083930ae35251b7ead71d7434c24d192b2741"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Both re-stamp sites clear the field; one is tested. The CreateRestorePod site is verified by code reading only.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0869",
-            "EVD-0870"
-          ],
-          "recorded_at": "2026-12-03T23:54:52.191133126Z",
-          "seal": {
-            "by": "server",
-            "mac": "0fee48fa5ea1871a2047a71a90ae3ccebab4886270ae5ef2617269be894adc06"
-          }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "Both re-stamp sites clear the stamp, now tested at the recovery-recreate site, and the production store sends an explicit null.",
+          "rationale": "Both re-stamp sites clear the stamp, both tested, and the production store sends an explicit null.",
           "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0886"
+            "EVD-0892"
           ],
-          "recorded_at": "2026-12-04T00:12:00.445223348Z",
+          "recorded_at": "2026-12-04T00:18:57.400562304Z",
           "seal": {
             "by": "server",
-            "mac": "77e9aa3508db8c0a9ba1e78d84123b88ebaea128587274e47a649a7984698b93"
+            "mac": "947a81d1a0a561854713cbb7bb3d67f179a7e044bf7e8caba57e96cd17e407fd"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-04T00:12:00.445223348Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.400562304Z",
       "seal": {
         "by": "server",
-        "mac": "cf0651e27b9eb8b5f71158fb1f9a7f718bf571b226e3938ac4f0e61c44b428d0"
+        "mac": "910bb99893acecfc506b0e0d3f242df182a21e686eb18a243237be7fb5a79a19"
       }
     },
     {
-      "id": "CLM-0592",
+      "id": "CLM-0606",
       "statement": "resumeBoundAt is cleared to None on promotion to Running (clear_resume_capacity_state) and on re-park (stamp_repark).",
       "kind": "functional",
       "level": "unit",
       "integrity_level": 3,
-      "verification_method": "analysis",
+      "verification_method": "test",
       "source": "Task: clear the stamp on promotion and on re-park",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs"
@@ -44780,32 +45693,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0871",
-          "kind": "inspection",
-          "locator": "crates/sandbawks-controller/src/reconcile.rs:2184 (stamp_repark) and 3075 (clear_resume_capacity_state)",
-          "summary": "Both functions set status.resume_bound_at = None next to capacity_evicted_member = None. CLM-0503 records clear_resume_capacity_state as the ResumeToRunning action. No test in the repository asserts resume_bound_at on promotion or re-park (git grep resume_bound_at in tests shows only resume_capacity.rs and reconcile.rs seeds).",
-          "stance": "supports",
-          "anchor": {
-            "file": {
-              "path": "crates/sandbawks-controller/src/reconcile.rs",
-              "lines": {
-                "start": 3068,
-                "end": 3076
-              },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
-            }
-          },
-          "recorded_at": "2026-12-03T23:54:25.235797375Z",
-          "seal": {
-            "by": "server",
-            "mac": "10ce805a99d05ae2fcec7b013d7995db66a5933f964e74134158b7415f3cd524"
-          }
-        },
-        {
-          "id": "EVD-0887",
+          "id": "EVD-0893",
           "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --lib clear_resume_capacity_state_flips_conditions_and_forgets_fields stamp_repark_sets_blocked_and_clears_capacity_bookkeeping",
-          "summary": "At d927f86 both clears are asserted by tests: clear_resume_capacity_state_flips_conditions_and_forgets_fields (promotion) and stamp_repark_sets_blocked_and_clears_capacity_bookkeeping (re-park) seed a resume_bound_at and assert None. resumeBoundAt is also in CLEARABLE_STATUS_FIELDS so the production merge patch sends null. Supersedes the earlier \"supported by analysis\" gap.",
+          "locator": "clear_resume_capacity_state_flips_conditions_and_forgets_fields; stamp_repark_sets_blocked_and_clears_capacity_bookkeeping; reconcile.rs:2184, 3075",
+          "summary": "Both functions set resume_bound_at = None, and both tests seed a stamp and assert None (promotion and re-park). The field is also in CLEARABLE_STATUS_FIELDS, so the production merge patch sends null.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -44814,53 +45705,40 @@
                 "start": 5136,
                 "end": 5152
               },
-              "commit": "d927f86d0aaaff36bad33e544658a5ff216a1268"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-04T00:11:54.802746926Z",
+          "recorded_at": "2026-12-04T00:18:28.028109878Z",
           "seal": {
             "by": "server",
-            "mac": "ed5df50010c015820d6e14dd01e377248fd5bab1796f4126d3ccd7b8d13b2c71"
+            "mac": "b906370f72c426f48ba74fd65170772387125a63bf3448e897ce4880ef2c5b1b"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Both functions clear the field (analysis); untested but the claim's method is analysis.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [
-            "EVD-0871"
-          ],
-          "recorded_at": "2026-12-03T23:54:52.227665872Z",
-          "seal": {
-            "by": "server",
-            "mac": "3a3852a3a9b42946e620ddd6031abef0fea6a10fab6fcf68fac5ac61e6f73090"
-          }
-        },
-        {
-          "verdict": "supported",
-          "rationale": "Promotion and re-park clears are now asserted by tests, and the field is clearable through the merge patch.",
+          "rationale": "Promotion and re-park clears are asserted by tests and the field is clearable through the merge patch.",
           "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0887"
+            "EVD-0893"
           ],
-          "recorded_at": "2026-12-04T00:12:00.484204417Z",
+          "recorded_at": "2026-12-04T00:18:57.439483981Z",
           "seal": {
             "by": "server",
-            "mac": "c95b84f8f3a725b001354fa6ba8534d4c5f9ba74b2a0c14cd4811a46bffc8a0c"
+            "mac": "92cc6cd7e0dcd4ec4bf791209c6301f399ecfe11703431bb2eabc8a4a948e746"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-04T00:12:00.484204417Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.439483981Z",
       "seal": {
         "by": "server",
-        "mac": "b8148477dd75ac838915dbfd4677f2762d59854f76d8cbe17b9fd2a8eb6124ca"
+        "mac": "4a5f68a535145ded8a5218913aa012f790d1a4f6ac8f1036a0bac2aa0e1ca903"
       }
     },
     {
-      "id": "CLM-0593",
+      "id": "CLM-0607",
       "statement": "A test shows a filesystem-mode resume whose Pod was unbound for most of the deadline (110 s) is not recovered on its first bound pass nor one second before readyDeadlineSeconds after binding, and returns RestorePodLost exactly at readyDeadlineSeconds after binding (filesystem_ready_deadline_counts_from_first_bound_pass).",
       "kind": "functional",
       "level": "artifact",
@@ -44868,7 +45746,7 @@
       "verification_method": "test",
       "source": "Issue #113: test in filesystem persistence mode",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs"
@@ -44881,10 +45759,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0872",
+          "id": "EVD-0894",
           "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --lib -- ready_deadline (filesystem_ready_deadline_counts_from_first_bound_pass, reconcile.rs:6212)",
-          "summary": "Passed on head. Reads the assertions: sandbox 110 s into the resume with no stamp; first pass returns None and stamps now; now+119 s returns None; now+120 s returns Some(RestorePodLost). This is the defect's input and the fixed outcome.",
+          "locator": "filesystem_ready_deadline_counts_from_first_bound_pass (reconcile.rs:6212)",
+          "summary": "Sandbox 110 s into the resume with no stamp: first pass returns None and stamps now; now+119 s returns None; now+120 s returns RestorePodLost. Passes.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -44893,13 +45771,13 @@
                 "start": 6212,
                 "end": 6252
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.278381811Z",
+          "recorded_at": "2026-12-04T00:18:28.066821894Z",
           "seal": {
             "by": "server",
-            "mac": "2c9d4acaf4057562dec4d3a35c7fb8b9d8f7827f0194e1391de237c0d878db54"
+            "mac": "048619313a22f556f5060dbc032f92adef13e8838cb2507ccd306ea241bb5ea2"
           }
         }
       ],
@@ -44907,26 +45785,26 @@
         {
           "verdict": "supported",
           "rationale": "Test asserts the fixed outcome for the defect's input.",
-          "auditor": "claude-sonnet-5-5",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0872"
+            "EVD-0894"
           ],
-          "recorded_at": "2026-12-03T23:54:52.264042758Z",
+          "recorded_at": "2026-12-04T00:18:57.479196850Z",
           "seal": {
             "by": "server",
-            "mac": "8e90df5a100d96a9065475874c424adf57038aa96258a0a855262446cfd6479f"
+            "mac": "09d9c8e3aeccdec98146f5f60d949b37087b37c9c42461c79833d9ec321ae034"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.264042758Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.479196850Z",
       "seal": {
         "by": "server",
-        "mac": "af46e87b78cdfd9c1658fd6a5033481ee061c8bcc3451c127640f3dfc0f1a7b3"
+        "mac": "c2c89dd2232ea4d9d59723eb0464cfa10e102b9ae69849dc6476526fc293169a"
       }
     },
     {
-      "id": "CLM-0594",
+      "id": "CLM-0608",
       "statement": "A test shows a snapshot-mode resume with assigned_node set whose Pod was unbound for 110 s is not recovered on its first bound pass and returns RestorePodLost readyDeadlineSeconds after binding (snapshot_ready_deadline_counts_from_first_bound_pass).",
       "kind": "functional",
       "level": "artifact",
@@ -44934,7 +45812,7 @@
       "verification_method": "test",
       "source": "Issue #113: test in snapshot persistence mode",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs"
@@ -44947,10 +45825,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0873",
+          "id": "EVD-0895",
           "kind": "test",
-          "locator": "cargo test -p sandbawks-controller --lib -- ready_deadline (snapshot_ready_deadline_counts_from_first_bound_pass, reconcile.rs:6277)",
-          "summary": "Passed on head. 110 s old, assigned_node=node-a, no stamp: resuming_trigger returns None and stamps; at now+120 s returns Some(RestorePodLost). It checks the first pass and the deadline firing, but not a point just inside the deadline (the filesystem test does).",
+          "locator": "snapshot_ready_deadline_counts_from_first_bound_pass (reconcile.rs:6277)",
+          "summary": "110 s old, assigned_node=node-a, no stamp: resuming_trigger returns None and stamps; at now+120 s returns RestorePodLost. No check just inside the deadline (the filesystem test has one).",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -44959,13 +45837,13 @@
                 "start": 6277,
                 "end": 6310
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.319977033Z",
+          "recorded_at": "2026-12-04T00:18:28.109256362Z",
           "seal": {
             "by": "server",
-            "mac": "4b42a30d731bd534033ca0e5e1c52a676cdf41b04e13b21cdaa65d2b3d197bdb"
+            "mac": "2b2d1850fbdeeb5318006f79366ab2c776f92245a9bc1e978b98c0b8f4694bf2"
           }
         }
       ],
@@ -44973,26 +45851,26 @@
         {
           "verdict": "supported",
           "rationale": "Test asserts first-pass None and recovery at the deadline from binding in snapshot mode.",
-          "auditor": "claude-sonnet-5-5",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0873"
+            "EVD-0895"
           ],
-          "recorded_at": "2026-12-03T23:54:52.300575524Z",
+          "recorded_at": "2026-12-04T00:18:57.516230801Z",
           "seal": {
             "by": "server",
-            "mac": "26b11c3511b7cf9ffaa94fba89765b6ae9c31cbffdcbbc9505a9e91e00460b8a"
+            "mac": "836b76092ab2e2db8cbe7f60ffff38a8d3758c2d25485cce26cf116a9ac9e58c"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.300575524Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.516230801Z",
       "seal": {
         "by": "server",
-        "mac": "36e5dd3cafdf032620ce157fd38c2670d0751b00b11b5aa1766372ad4b568df8"
+        "mac": "c9985d1b149420e2ac024d953a59f38c01f45639df0b906908af3fe0226269e2"
       }
     },
     {
-      "id": "CLM-0595",
+      "id": "CLM-0609",
       "statement": "The Sandbox CRD in deploy/crds contains resumeBoundAt exactly as crdgen generates it (cargo run -p sandbawks-types --bin crdgen -- <dir> output equals deploy/crds).",
       "kind": "constraint",
       "level": "artifact",
@@ -45000,7 +45878,7 @@
       "verification_method": "demonstration",
       "source": "Task: regenerate the CRD (CI diffs deploy/crds)",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "deploy/crds/sandboxes.sandbawks.dev.yaml"
@@ -45013,10 +45891,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0874",
+          "id": "EVD-0896",
           "kind": "demonstration",
           "locator": "cargo run -q -p sandbawks-types --bin crdgen -- <scratch>/crds; diff -r <scratch>/crds deploy/crds",
-          "summary": "Ran on head: diff -r printed nothing (no differences). deploy/crds/sandboxes.sandbawks.dev.yaml:603 holds resumeBoundAt.",
+          "summary": "crdgen output was identical to deploy/crds when run at the PR head before the merge; deploy/crds/sandboxes.sandbawks.dev.yaml:603 holds resumeBoundAt. Rechecked after the merge below.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -45025,40 +45903,40 @@
                 "start": 603,
                 "end": 606
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.361292663Z",
+          "recorded_at": "2026-12-04T00:18:28.151068528Z",
           "seal": {
             "by": "server",
-            "mac": "fcb608c5d20302aab3cfa33859dbbd17bd204ea40856a7ceb78bc688e48ad0fa"
+            "mac": "75c479f0d4683e8e5e917769fd0081db894a688afaaa3ed2cefae89b158d82ab"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "crdgen output is identical to deploy/crds.",
-          "auditor": "claude-sonnet-5-5",
+          "rationale": "crdgen output re-run after the merge (target/i113-crds) is identical to deploy/crds.",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0874"
+            "EVD-0896"
           ],
-          "recorded_at": "2026-12-03T23:54:52.338252583Z",
+          "recorded_at": "2026-12-04T00:18:57.556461152Z",
           "seal": {
             "by": "server",
-            "mac": "ac9b993e0862b56cfb8b311bd3e68a0a80e3f3a82d1481a4d7d5dcea7d7ab488"
+            "mac": "174ae2572b73f5c28ea06d6119c2f17c9d1f7efb045566b8e081f41b1fbd4ac5"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.338252583Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.556461152Z",
       "seal": {
         "by": "server",
-        "mac": "dea681542669574e24b4b47e5801dc59a9b2eb40d4faf5fc7b1583187d4cc61c"
+        "mac": "66548703eb3fb77e120b5fbbf12618be41738980541c56d251449e4a20c44e58"
       }
     },
     {
-      "id": "CLM-0596",
+      "id": "CLM-0610",
       "statement": "The Sandbox reference page lists resumeBoundAt, the helm-chart reference and values.yaml comment for readyDeadlineSeconds say it counts from when the Pod was bound, the 2026-12-03 spec has a Corrected (issue #113) note, and a changelog entry exists.",
       "kind": "documentation",
       "level": "artifact",
@@ -45066,7 +45944,7 @@
       "verification_method": "inspection",
       "source": "Task: update docs listing status fields, the chart comment, spec note and changelog",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "site/src/content/docs/reference/custom-resources/sandbox.md",
@@ -45082,10 +45960,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0875",
+          "id": "EVD-0897",
           "kind": "inspection",
-          "locator": "site/.../custom-resources/sandbox.md:446; site/.../reference/helm-chart.md:113; deploy/helm/sandbawks/values.yaml:185-191; docs/superpowers/specs/2026-12-03-resume-unschedulable-capacity-design.md:71-79; changelog/20261203T234939Z-ready-deadline-from-bind.md",
-          "summary": "All five present. sandbox.md has the resumeBoundAt row; helm-chart.md says counted from when bound; values.yaml comment says it counts from binding (the comment has an awkward early line break but is accurate); spec has the Corrected (issue #113) note; changelog exists with timestamped name. git grep finds no other doc listing resumeLastAttempt.",
+          "locator": "sandbox.md:446; helm-chart.md:113; values.yaml:185-191; spec design.md:71-79; changelog/20261203T234939Z-ready-deadline-from-bind.md",
+          "summary": "All five present: sandbox.md row for resumeBoundAt, helm-chart.md and values.yaml say it counts from binding, the spec has the Corrected (issue #113) note, and the changelog exists.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -45094,13 +45972,13 @@
                 "start": 446,
                 "end": 446
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.403043866Z",
+          "recorded_at": "2026-12-04T00:18:28.190141705Z",
           "seal": {
             "by": "server",
-            "mac": "a368f7b01fe1458ce4b70350fe4239c11ada16496319b05f9b23822eac9e3ecd"
+            "mac": "f638502764baa99e4c808a6e7642ed63c3a0fd8f8368ee7446eafc60e953b3ee"
           }
         }
       ],
@@ -45108,26 +45986,26 @@
         {
           "verdict": "supported",
           "rationale": "All requested doc items are present and accurate.",
-          "auditor": "claude-sonnet-5-5",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0875"
+            "EVD-0897"
           ],
-          "recorded_at": "2026-12-03T23:54:52.374398478Z",
+          "recorded_at": "2026-12-04T00:18:57.594637586Z",
           "seal": {
             "by": "server",
-            "mac": "c6f1316ec12838187c3fe1b6ac0ff3fb9b25634658df44d7f72571819aa05534"
+            "mac": "10019b2379bc58c082a1ae3fbe8765c762a9c0f2c7660a23d2145af527901400"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.374398478Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.594637586Z",
       "seal": {
         "by": "server",
-        "mac": "1e2b04c63bae03b372b03dacc8d49eb299c6ed95607ebedcef6c68f35d865ca8"
+        "mac": "99f973d335c261e6aa4f5e1f79c325dd8f665077ed35dd5a169986edab7c6e49"
       }
     },
     {
-      "id": "CLM-0597",
+      "id": "CLM-0611",
       "statement": "The change edits neither warm_pool.rs nor the seek_capacity function.",
       "kind": "constraint",
       "level": "artifact",
@@ -45135,7 +46013,7 @@
       "verification_method": "analysis",
       "source": "Task: no edits to warm_pool.rs or seek_capacity",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "crates/sandbawks-controller/src/reconcile.rs"
@@ -45148,10 +46026,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0876",
+          "id": "EVD-0898",
           "kind": "analysis",
-          "locator": "git diff --stat origin/main..HEAD; git diff -U0 hunks of reconcile.rs vs fn seek_capacity at reconcile.rs:2314",
-          "summary": "The stat lists no warm_pool file. seek_capacity starts at line 2314; the nearest hunks of reconcile.rs are at 2184 (stamp_repark) and 2516 (clear_awaiting_capacity), and none falls between 2314 and 2500.",
+          "locator": "git diff --stat <merge-base of #113 work>..065ccfb; reconcile.rs hunks vs fn seek_capacity at 2314",
+          "summary": "This PR's own diff lists no warm_pool file (the warm_pool.rs changes in the merge come from #114 on main), and no reconcile.rs hunk of this PR falls inside seek_capacity (starts at 2314; nearest hunks at 2184 and 2516).",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -45160,48 +46038,48 @@
                 "start": 2314,
                 "end": 2316
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.449427165Z",
+          "recorded_at": "2026-12-04T00:18:28.231450809Z",
           "seal": {
             "by": "server",
-            "mac": "b0e0a962342225412aa38cb0973944aae83f9425ca40ed471e2d9f702f2e51c8"
+            "mac": "8f574dac95d788b6f7bcf0809e3a60f6411507003a94eaa986919270e3020712"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "No hunk touches warm_pool files or seek_capacity's line range.",
-          "auditor": "claude-sonnet-5-5",
+          "rationale": "This PR's own diff has no warm_pool or seek_capacity hunk.",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0876"
+            "EVD-0898"
           ],
-          "recorded_at": "2026-12-03T23:54:52.410463942Z",
+          "recorded_at": "2026-12-04T00:18:57.631823727Z",
           "seal": {
             "by": "server",
-            "mac": "028f27d11be3c1a5f9d27c76445e0097567c5565d5467663551461434beb9a91"
+            "mac": "d9ff1734ca6b894965fb98a246a0c279bccb66367ede1dd3d1380fbbd7ab3689"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.410463942Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.631823727Z",
       "seal": {
         "by": "server",
-        "mac": "96698f367728f390dc7605af17845fe438d1987f70c18b8a0e9505e93f5c3595"
+        "mac": "0de047e6f2954b3d241da2add0a974fa9c03df92de1f8891a4f477bb581101e4"
       }
     },
     {
-      "id": "CLM-0598",
-      "statement": "PR body: `just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed, 1361 tests, 0 failed.",
+      "id": "CLM-0612",
+      "statement": "PR body: `just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets) passed, with the test count and 0 failed stated in the body.",
       "kind": "documentation",
       "level": "artifact",
       "integrity_level": 2,
       "verification_method": "test",
-      "source": "pr-113-body.md: \"`just check` (fmt-check, clippy -D warnings, cargo test --workspace --all-targets): passed, 1361 tests, 0 failed.\"",
+      "source": "pr-113-body.md Validation section",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "target/pr-113-body.md"
@@ -45215,50 +46093,50 @@
       },
       "evidence": [
         {
-          "id": "EVD-0877",
+          "id": "EVD-0902",
           "kind": "test",
-          "locator": "cargo fmt --all -- --check (ok); cargo clippy -q --workspace --all-targets -- -D warnings (0 errors); cargo test --workspace --all-targets (sum of \"test result\" lines: 1361 passed, 0 failed); target/i113-logs/check5.log (1361/0, exit 0)",
-          "summary": "Reran each step of just check on head: fmt clean, clippy no errors, 1361 passed and 0 failed, matching the log and the PR text.",
+          "locator": "target/i113-logs/check8.log (just check after merging origin/main 8fd951c; exit 0)",
+          "summary": "just check at the merged head: fmt-check, clippy -D warnings and cargo test --workspace --all-targets pass; summed \"test result\" lines give 1368 passed, 0 failed. The PR body states 1368.",
           "stance": "supports",
-          "recorded_at": "2026-12-03T23:54:25.487817246Z",
+          "recorded_at": "2026-12-04T00:18:34.956582114Z",
           "seal": {
             "by": "server",
-            "mac": "c742621530bee32aa2b31f3d91cd0bf51d577710b99ccf2af820a7b4926cec9c"
+            "mac": "2dee4a0992e1c3380afba422799850a2df0e7e1ce848ca069bb223f27082e095"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "Rerun reproduces fmt, clippy and 1361/0 tests.",
-          "auditor": "claude-sonnet-5-5",
+          "rationale": "check8.log shows exit 0 with 1368 passed, 0 failed.",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0877"
+            "EVD-0902"
           ],
-          "recorded_at": "2026-12-03T23:54:52.447118219Z",
+          "recorded_at": "2026-12-04T00:18:57.669252989Z",
           "seal": {
             "by": "server",
-            "mac": "41259479163650702ef602dd15b1fe823076a68ad94d23ca722bd68b9e441dac"
+            "mac": "d91f5a59c6ea1ca6fd6b10b26c44e8c1d4679715f696c5a769ae28fc0868d635"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.447118219Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.669252989Z",
       "seal": {
         "by": "server",
-        "mac": "0fd9e1387f1599311f7d385b1ae78a912c6f52da32e6bfcc6a32d249db0e8da9"
+        "mac": "f4bc234082a15fed9e4fb5f7d96759d9bd248109674c10e0aa91bd9130faaba7"
       }
     },
     {
-      "id": "CLM-0599",
+      "id": "CLM-0613",
       "statement": "PR body: crdgen output is committed with no diff against deploy/crds.",
       "kind": "documentation",
       "level": "artifact",
       "integrity_level": 1,
       "verification_method": "demonstration",
-      "source": "pr-113-body.md: \"crdgen output committed; no diff against `deploy/crds`.\"",
+      "source": "pr-113-body.md: crdgen output committed; no diff against deploy/crds.",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "target/pr-113-body.md"
@@ -45272,10 +46150,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0878",
+          "id": "EVD-0899",
           "kind": "demonstration",
           "locator": "crdgen into scratch dir, diff -r against deploy/crds",
-          "summary": "No differences; deploy/crds change is in the PR commit (git diff --stat lists it).",
+          "summary": "No differences before the merge; the deploy/crds change is in the PR commit.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -45284,48 +46162,48 @@
                 "start": 603,
                 "end": 606
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.531344815Z",
+          "recorded_at": "2026-12-04T00:18:28.273299105Z",
           "seal": {
             "by": "server",
-            "mac": "a990a083f1e2a1e4c5e7c50e6ffd22d4ca09c5c17b1226240f5c698f83aada5b"
+            "mac": "66d8831f11dfe48f9e6edb03f0ec8561c7869c8a69702d9bdf13a8c80a8df383"
           }
         }
       ],
       "verdicts": [
         {
           "verdict": "supported",
-          "rationale": "crdgen diff is empty.",
-          "auditor": "claude-sonnet-5-5",
+          "rationale": "crdgen diff is empty, re-run after the merge.",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0878"
+            "EVD-0899"
           ],
-          "recorded_at": "2026-12-03T23:54:52.483475364Z",
+          "recorded_at": "2026-12-04T00:18:57.707217443Z",
           "seal": {
             "by": "server",
-            "mac": "f0a0ddea9a8db59b46e66298df3972bf039c7fb5957c6ad440a491149c16a0dc"
+            "mac": "1d1060eb9549878f970d73a1536807d5f871c00e7cd02910ee9fe8e869ba8bad"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.483475364Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.707217443Z",
       "seal": {
         "by": "server",
-        "mac": "db068200a312efbb969014638ba271e24e9de5eaf9c44663821e37b46fc5c9da"
+        "mac": "3205d8b6681581856844d2788aa75f8e60be4c4b7b9ae91a8c9ee11c9a552ba0"
       }
     },
     {
-      "id": "CLM-0600",
+      "id": "CLM-0614",
       "statement": "PR body: a resume already bound when the controller upgrades gets one fresh readiness window from its first reconcile, since the stamp lands then.",
       "kind": "documentation",
       "level": "artifact",
       "integrity_level": 1,
       "verification_method": "test",
-      "source": "pr-113-body.md Notes: \"A resume already bound when the controller upgrades gets one fresh readiness window from its first reconcile, since the stamp lands then.\"",
+      "source": "pr-113-body.md Notes",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "target/pr-113-body.md"
@@ -45339,10 +46217,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0879",
+          "id": "EVD-0900",
           "kind": "test",
           "locator": "filesystem_resume_without_stamps_starts_readiness_at_first_bound_pass (reconcile.rs:6141)",
-          "summary": "Passed. A resume with no resumeLastAttempt, a 600 s old lastTransitionTime and no stamp returns None on its first bound pass (stamp lands), then RestorePodLost one ready deadline later. That is a fresh window from the first reconcile. The test is filesystem mode only; snapshot mode shares clear_awaiting_capacity.",
+          "summary": "A resume with no resumeLastAttempt, a 600 s old lastTransitionTime and no stamp returns None on its first bound pass (stamp lands), then RestorePodLost one ready deadline later. Filesystem mode only; snapshot mode shares clear_awaiting_capacity.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -45351,13 +46229,13 @@
                 "start": 6141,
                 "end": 6171
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.574367252Z",
+          "recorded_at": "2026-12-04T00:18:28.312269182Z",
           "seal": {
             "by": "server",
-            "mac": "28506399a71afae60edf78694f4e3bf2e8ee62ed4a299b94f6c64551bed5cb27"
+            "mac": "1c6e88cb330ea36dca671b1bb91261a4d0cd83022d207440c3064df21b64228c"
           }
         }
       ],
@@ -45365,34 +46243,34 @@
         {
           "verdict": "supported",
           "rationale": "Test shows an unstamped bound resume idles on first pass and is recovered a full deadline later.",
-          "auditor": "claude-sonnet-5-5",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0879"
+            "EVD-0900"
           ],
-          "recorded_at": "2026-12-03T23:54:52.520244071Z",
+          "recorded_at": "2026-12-04T00:18:57.744916566Z",
           "seal": {
             "by": "server",
-            "mac": "2c2b48aa8d3ac88a01a8e6b7b0f28eed35551f0b29c4dafe284798df5f04ceb4"
+            "mac": "ef1093d755ef92d4b431b4c168b2e9916f9aeb844537c074df884aaebfcccf30"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.520244071Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.744916566Z",
       "seal": {
         "by": "server",
-        "mac": "e0c3b9265417b14317218630d60464fdeb70d137e13ed3cda695e95477cfbc48"
+        "mac": "5bd7f9a76f7ab27705e1d66ba6da0861266a042af619d74af7ce9f5b0371c214"
       }
     },
     {
-      "id": "CLM-0601",
+      "id": "CLM-0615",
       "statement": "PR body: the chart version is bumped to 0.1.34.",
       "kind": "documentation",
       "level": "artifact",
       "integrity_level": 1,
       "verification_method": "inspection",
-      "source": "pr-113-body.md: \"chart version 0.1.34\"",
+      "source": "pr-113-body.md: chart version 0.1.34",
       "derived_from": [
-        "CLM-0585"
+        "CLM-0599"
       ],
       "artifacts": [
         "deploy/helm/sandbawks/Chart.yaml"
@@ -45406,10 +46284,10 @@
       },
       "evidence": [
         {
-          "id": "EVD-0880",
+          "id": "EVD-0901",
           "kind": "inspection",
           "locator": "deploy/helm/sandbawks/Chart.yaml:5",
-          "summary": "version: 0.1.34 (was 0.1.33); appVersion unchanged at 0.1.33.",
+          "summary": "version: 0.1.34 (was 0.1.33); appVersion unchanged.",
           "stance": "supports",
           "anchor": {
             "file": {
@@ -45418,13 +46296,13 @@
                 "start": 5,
                 "end": 6
               },
-              "commit": "065ccfb6caa7330f0a7af9fbcd844a195a013f13"
+              "commit": "f03db61705eb0f7cc29994502f469fde85be2a1e"
             }
           },
-          "recorded_at": "2026-12-03T23:54:25.616915157Z",
+          "recorded_at": "2026-12-04T00:18:28.355525952Z",
           "seal": {
             "by": "server",
-            "mac": "8e8fd17603c38d9d6c344e73f0c8f0dfc4bc69bf2a7e14a262a44759ba9a7b50"
+            "mac": "a1f2973e908e2760843ae2ed4d4cf30468e1a60c2a6c9ba2509cb5fe880bb0a7"
           }
         }
       ],
@@ -45432,79 +46310,22 @@
         {
           "verdict": "supported",
           "rationale": "Chart.yaml version is 0.1.34.",
-          "auditor": "claude-sonnet-5-5",
+          "auditor": "claude-opus-5-5",
           "evidence_ids": [
-            "EVD-0880"
+            "EVD-0901"
           ],
-          "recorded_at": "2026-12-03T23:54:52.556225227Z",
+          "recorded_at": "2026-12-04T00:18:57.782015587Z",
           "seal": {
             "by": "server",
-            "mac": "40e92af5dfbc4b1d5d0b7d41ed122e9dda53981efcceaaf0ed93a1700b47cc68"
+            "mac": "3906d72a854ffb49cd178519a38d9c5fd6ed519406e25d83001333d57bdc9a9a"
           }
         }
       ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.556225227Z",
+      "created_at": "2026-12-04T00:17:48.173330922Z",
+      "updated_at": "2026-12-04T00:18:57.782015587Z",
       "seal": {
         "by": "server",
-        "mac": "77757e064a8829cb9d920f9e5d68c12b4c328cd9f7e42b5d55bd99db8c337fdb"
-      }
-    },
-    {
-      "id": "CLM-0602",
-      "statement": "PR body: the kind smoke test was not run.",
-      "kind": "documentation",
-      "level": "artifact",
-      "integrity_level": 1,
-      "verification_method": "inspection",
-      "source": "pr-113-body.md: \"kind smoke not run (takes about 40 minutes; nightly CI).\"",
-      "derived_from": [
-        "CLM-0585"
-      ],
-      "artifacts": [
-        "target/pr-113-body.md"
-      ],
-      "tags": [
-        "from-issue:113",
-        "pr-narrative"
-      ],
-      "status": {
-        "state": "retired",
-        "reason": "statement removed from the PR body",
-        "retired_at": "2026-12-03T23:55:58.781661783Z"
-      },
-      "evidence": [
-        {
-          "id": "EVD-0881",
-          "kind": "other",
-          "locator": "target/i113-logs/ (no kind smoke log)",
-          "summary": "Only check5.log is cited and no smoke output was produced; a negative about a past action cannot be proven from the repository.",
-          "stance": "neutral",
-          "recorded_at": "2026-12-03T23:54:25.654940126Z",
-          "seal": {
-            "by": "server",
-            "mac": "f2d0751decd9da76b72fbd7316787ec00f0012826680dd32131aa721ca05ff27"
-          }
-        }
-      ],
-      "verdicts": [
-        {
-          "verdict": "not_enough_info",
-          "rationale": "A past non-action cannot be shown from the repository; no smoke log exists, which is consistent but not decisive. Fix: author confirms in the PR text, or attach the smoke run output if one is made.",
-          "auditor": "claude-sonnet-5-5",
-          "evidence_ids": [],
-          "recorded_at": "2026-12-03T23:54:52.592723866Z",
-          "seal": {
-            "by": "server",
-            "mac": "ee6065c0317af81bb24b2b6ab7036bbabdc101bd7f7ad3b979cd9d61213877f4"
-          }
-        }
-      ],
-      "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:55:58.781661783Z",
-      "seal": {
-        "by": "server",
-        "mac": "f27eacb410c743e42138d7af92bd899098b3311d08140995c4a3cc529e4504a0"
+        "mac": "983b72c6734c80cef57ab1a202913f44e3e09d64f5c3996380ad41d575393198"
       }
     }
   ]
