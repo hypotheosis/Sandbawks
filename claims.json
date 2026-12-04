@@ -5,10 +5,10 @@
     "by": "server",
     "mac": "16f97a726905d820c2f6f34875ea97e8e5dafe08ec06542a63044ccdbbc8bea5"
   },
-  "next_evidence_seq": 886,
+  "next_evidence_seq": 888,
   "next_evidence_seq_seal": {
     "by": "server",
-    "mac": "0260dcf32ed8ccaae45617f5e17d4e99bf3a5d76fc22419707be4a591026ee57"
+    "mac": "9f7d49e57bc07390b5ec30340822c5f8e192574839baafbada9081d67a0549ee"
   },
   "claims": [
     {
@@ -44698,6 +44698,28 @@
             "by": "server",
             "mac": "b244691eb939bb02cdbf96a807990d8afa6c21cca2174fc37ed967143c032608"
           }
+        },
+        {
+          "id": "EVD-0886",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --test reconcile restore_pod_terminal_mid_resume_recreates_then_runs; store.rs CLEARABLE_STATUS_FIELDS",
+          "summary": "At d927f86 the CreateRestorePod recovery-recreate site (reconcile.rs:4619) is tested: the test seeds a stale resumeBoundAt, reconciles a terminal Pod, and asserts resume_bound_at is None. resumeBoundAt is in CLEARABLE_STATUS_FIELDS (store.rs:53), so the merge patch sends an explicit null; status_merge_patch_sends_explicit_null_for_clearable_fields asserts it. Supersedes the earlier \"code reading only\" gap. Full gate: 1361 passed, 0 failed.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/tests/reconcile.rs",
+              "lines": {
+                "start": 2415,
+                "end": 2430
+              },
+              "commit": "d927f86d0aaaff36bad33e544658a5ff216a1268"
+            }
+          },
+          "recorded_at": "2026-12-04T00:11:54.757776117Z",
+          "seal": {
+            "by": "server",
+            "mac": "a047a635fbfb5a5796c0a5f2238d91e9dfa196926f94dce6eb24693bc9686f35"
+          }
         }
       ],
       "verdicts": [
@@ -44714,13 +44736,26 @@
             "by": "server",
             "mac": "0fee48fa5ea1871a2047a71a90ae3ccebab4886270ae5ef2617269be894adc06"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Both re-stamp sites clear the stamp, now tested at the recovery-recreate site, and the production store sends an explicit null.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0886"
+          ],
+          "recorded_at": "2026-12-04T00:12:00.445223348Z",
+          "seal": {
+            "by": "server",
+            "mac": "77e9aa3508db8c0a9ba1e78d84123b88ebaea128587274e47a649a7984698b93"
+          }
         }
       ],
       "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.191133126Z",
+      "updated_at": "2026-12-04T00:12:00.445223348Z",
       "seal": {
         "by": "server",
-        "mac": "b8769964a56b39b268be9ce0b1facd0edb1fab9413657890b45a2e6da60c0d36"
+        "mac": "cf0651e27b9eb8b5f71158fb1f9a7f718bf571b226e3938ac4f0e61c44b428d0"
       }
     },
     {
@@ -44765,6 +44800,28 @@
             "by": "server",
             "mac": "10ce805a99d05ae2fcec7b013d7995db66a5933f964e74134158b7415f3cd524"
           }
+        },
+        {
+          "id": "EVD-0887",
+          "kind": "test",
+          "locator": "cargo test -p sandbawks-controller --lib clear_resume_capacity_state_flips_conditions_and_forgets_fields stamp_repark_sets_blocked_and_clears_capacity_bookkeeping",
+          "summary": "At d927f86 both clears are asserted by tests: clear_resume_capacity_state_flips_conditions_and_forgets_fields (promotion) and stamp_repark_sets_blocked_and_clears_capacity_bookkeeping (re-park) seed a resume_bound_at and assert None. resumeBoundAt is also in CLEARABLE_STATUS_FIELDS so the production merge patch sends null. Supersedes the earlier \"supported by analysis\" gap.",
+          "stance": "supports",
+          "anchor": {
+            "file": {
+              "path": "crates/sandbawks-controller/src/reconcile.rs",
+              "lines": {
+                "start": 5136,
+                "end": 5152
+              },
+              "commit": "d927f86d0aaaff36bad33e544658a5ff216a1268"
+            }
+          },
+          "recorded_at": "2026-12-04T00:11:54.802746926Z",
+          "seal": {
+            "by": "server",
+            "mac": "ed5df50010c015820d6e14dd01e377248fd5bab1796f4126d3ccd7b8d13b2c71"
+          }
         }
       ],
       "verdicts": [
@@ -44780,13 +44837,26 @@
             "by": "server",
             "mac": "3a3852a3a9b42946e620ddd6031abef0fea6a10fab6fcf68fac5ac61e6f73090"
           }
+        },
+        {
+          "verdict": "supported",
+          "rationale": "Promotion and re-park clears are now asserted by tests, and the field is clearable through the merge patch.",
+          "auditor": "claude-opus-5-5",
+          "evidence_ids": [
+            "EVD-0887"
+          ],
+          "recorded_at": "2026-12-04T00:12:00.484204417Z",
+          "seal": {
+            "by": "server",
+            "mac": "c95b84f8f3a725b001354fa6ba8534d4c5f9ba74b2a0c14cd4811a46bffc8a0c"
+          }
         }
       ],
       "created_at": "2026-12-03T23:53:36.454027408Z",
-      "updated_at": "2026-12-03T23:54:52.227665872Z",
+      "updated_at": "2026-12-04T00:12:00.484204417Z",
       "seal": {
         "by": "server",
-        "mac": "0ebde7ee5a895fb06be1a1f65f16969b5fa04ea4f1d961e19bee24527680be03"
+        "mac": "b8148477dd75ac838915dbfd4677f2762d59854f76d8cbe17b9fd2a8eb6124ca"
       }
     },
     {
