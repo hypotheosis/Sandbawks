@@ -15,7 +15,9 @@ use sandbawks_api::auth::FakeKeyStore;
 use sandbawks_api::envd_auth::envd_access_token;
 use sandbawks_api::routes::sandboxes::router as sandboxes_router;
 use sandbawks_api::AppState;
-use sandbawks_types::{ResourceRequests, Sandbox, SandboxPhase, SandboxSpec, SandboxStatus};
+use sandbawks_types::{
+    PersistenceMode, ResourceRequests, Sandbox, SandboxPhase, SandboxSpec, SandboxStatus,
+};
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
@@ -734,12 +736,9 @@ async fn connect_leaves_disabled_timeout_untouched() {
     );
 }
 
-/// `POST /sandboxes/:id/connect` against an *already-Running* sandbox must NOT
-/// re-anchor the idle clock — the baseline stamp is confined to the resume
-/// case, so reconnecting doesn't silently behave as a keep-alive (explicit
-/// keep-alive stays the job of `set_timeout` / `refreshes`).
+/// A legacy connect without an explicit timeout leaves the running clock untouched.
 #[tokio::test]
-async fn connect_already_running_does_not_extend_timeout() {
+async fn connect_without_timeout_preserves_running_deadline() {
     let state = fixture_state();
     let app = sandboxes_router(state.clone());
 
@@ -827,7 +826,7 @@ async fn create_v2_returns_201_with_e2b_shape() {
 
 /// POST `uri` with the v2 connect body (`{timeout?, memory?}`) and return the
 /// status plus the parsed `Sandbox` body.
-async fn post_connect(app: axum::Router, uri: &str) -> (StatusCode, Value) {
+async fn post_connect(app: axum::Router, uri: &str, body: &str) -> (StatusCode, Value) {
     let resp = app
         .oneshot(
             Request::builder()
@@ -835,7 +834,7 @@ async fn post_connect(app: axum::Router, uri: &str) -> (StatusCode, Value) {
                 .uri(uri)
                 .header("content-type", "application/json")
                 .header("x-api-key", "sbk_a1b2c3d4xxxxxxxx")
-                .body(Body::from(json!({"timeout": 300}).to_string()))
+                .body(Body::from(body.to_owned()))
                 .unwrap(),
         )
         .await
@@ -860,7 +859,12 @@ async fn connect_v2_resumes_paused_sandbox_with_201() {
         .await
         .unwrap();
 
-    let (status, json) = post_connect(app, "/v2/sandboxes/sbx-v2/connect").await;
+    let (status, json) = post_connect(
+        app,
+        "/v2/sandboxes/sbx-v2/connect",
+        r#"{"timeout":300,"memory":true}"#,
+    )
+    .await;
 
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(json["sandboxID"], "sbx-v2");
@@ -870,6 +874,8 @@ async fn connect_v2_resumes_paused_sandbox_with_201() {
         .await
         .unwrap();
     assert_eq!(after.spec.desired_phase, Some(SandboxPhase::Running));
+    assert_eq!(after.spec.timeout_seconds, 300);
+    assert!((295..=300).contains(&seconds_until_deadline(&after)));
 }
 
 /// Connecting to an already-Running sandbox answers 200 (not 201) on both
@@ -889,8 +895,220 @@ async fn connect_already_running_returns_200_on_v1_and_v2() {
         "/sandboxes/sbx-run/connect",
         "/v2/sandboxes/sbx-run/connect",
     ] {
-        let (status, json) = post_connect(sandboxes_router(state.clone()), uri).await;
+        let (status, json) = post_connect(
+            sandboxes_router(state.clone()),
+            uri,
+            r#"{"timeout":120,"memory":false}"#,
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{uri}");
         assert_eq!(json["sandboxID"], "sbx-run", "{uri}");
+        let after = state
+            .sandbox_ops()
+            .get("team-acme", "sbx-run")
+            .await
+            .unwrap();
+        assert_eq!(after.spec.timeout_seconds, 120);
+        assert!((115..=120).contains(&seconds_until_deadline(&after)));
+    }
+}
+
+#[tokio::test]
+async fn connect_rejects_invalid_options_before_mutating_the_paused_sandbox() {
+    let state = fixture_state();
+    let mut sandbox = paused_sandbox("sbx-invalid", chrono::Duration::hours(1), 3600);
+    sandbox.spec.persistence_mode = Some(PersistenceMode::Snapshot);
+    state
+        .sandbox_ops()
+        .create("team-acme", sandbox)
+        .await
+        .unwrap();
+
+    for (body, code) in [
+        (
+            r#"{"timeout":60,"memory":false}"#,
+            "unsupported_resume_mode",
+        ),
+        (r#"{"timeout":-1}"#, "invalid_json"),
+        (r#"{"memory":"false"}"#, "invalid_json"),
+        ("{", "invalid_json"),
+    ] {
+        let (status, json) = post_connect(
+            sandboxes_router(state.clone()),
+            "/v2/sandboxes/sbx-invalid/connect",
+            body,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(json["code"], code);
+        let after = state
+            .sandbox_ops()
+            .get("team-acme", "sbx-invalid")
+            .await
+            .unwrap();
+        assert_eq!(after.spec.timeout_seconds, 3600);
+        assert_eq!(after.spec.desired_phase, Some(SandboxPhase::Paused));
+        assert!(after.status.unwrap().last_activity_timestamp.is_none());
+    }
+}
+
+#[tokio::test]
+async fn connect_reboot_resumes_a_filesystem_sandbox_without_changing_its_timeout() {
+    let state = fixture_state();
+    let mut sandbox = paused_sandbox("sbx-disk", chrono::Duration::hours(1), 600);
+    sandbox.spec.persistence_mode = Some(PersistenceMode::Filesystem);
+    state
+        .sandbox_ops()
+        .create("team-acme", sandbox)
+        .await
+        .unwrap();
+    let (status, _) = post_connect(
+        sandboxes_router(state.clone()),
+        "/sandboxes/sbx-disk/connect",
+        r#"{"memory":false}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let after = state
+        .sandbox_ops()
+        .get("team-acme", "sbx-disk")
+        .await
+        .unwrap();
+    assert_eq!(after.spec.desired_phase, Some(SandboxPhase::Running));
+    assert_eq!(after.spec.timeout_seconds, 600);
+}
+
+#[tokio::test]
+async fn connect_requires_update_scope_only_when_a_timeout_is_supplied() {
+    let store = Arc::new(FakeKeyStore::default());
+    store.insert("sbk_a1b2c3d4xxxxxxxx", "team-acme", &["sandboxes:connect"]);
+    let state = AppState::for_test("team-acme", store);
+    let sandbox = paused_sandbox("sbx-scoped", chrono::Duration::hours(1), 600);
+    state
+        .sandbox_ops()
+        .create("team-acme", sandbox)
+        .await
+        .unwrap();
+    let app = sandboxes_router(state.clone());
+    let uri = "/sandboxes/sbx-scoped/connect";
+
+    let (status, _) = post_connect(app.clone(), uri, r#"{"timeout":42}"#).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let after = state
+        .sandbox_ops()
+        .get("team-acme", "sbx-scoped")
+        .await
+        .unwrap();
+    assert_eq!(after.spec.timeout_seconds, 600);
+    assert_eq!(after.spec.desired_phase, Some(SandboxPhase::Paused));
+    assert!(after.status.unwrap().last_activity_timestamp.is_none());
+    assert_eq!(post_connect(app, uri, "{}").await.0, StatusCode::CREATED);
+}
+
+#[tokio::test]
+async fn connect_reboot_resolves_inherited_mode_through_the_tenant_template() {
+    use sandbawks_api::tenant_client::TenantClients;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let template = |settings: Value| {
+        let mut spec = json!({
+            "image": "local", "defaultRuntimeClass": "gvisor", "defaultTimeoutSeconds": 600,
+            "defaultResources": {"cpu": "1", "memory": "1Gi"}
+        });
+        spec.as_object_mut()
+            .unwrap()
+            .extend(settings.as_object().unwrap().clone());
+        json!({"apiVersion":"sandbawks.dev/v1alpha1", "kind":"SandboxTemplate",
+               "metadata":{"name":"tpl"}, "spec":spec})
+    };
+    let kube_error = |code, reason| {
+        json!({
+            "apiVersion":"v1", "kind":"Status", "status":"Failure", "reason":reason,
+            "message":reason, "code":code
+        })
+    };
+    for (label, status, reply, accepts_reboot) in [
+        (
+            "explicit template mode",
+            200,
+            template(json!({"persistenceMode":"Filesystem"})),
+            true,
+        ),
+        (
+            "template claims",
+            200,
+            template(json!({"volumeClaimTemplates":[
+                {"metadata":{"name":"data"}, "spec":{"storage":"1Gi"}}
+            ]})),
+            true,
+        ),
+        ("missing template", 404, kube_error(404, "NotFound"), false),
+        (
+            "unavailable template",
+            503,
+            kube_error(503, "ServiceUnavailable"),
+            false,
+        ),
+    ] {
+        let mut state = fixture_state();
+        let requested = Arc::new(AtomicBool::default());
+        let observed = requested.clone();
+        let client = kube::Client::new(
+            tower::service_fn(move |req: Request<kube::client::Body>| {
+                assert_eq!(req.method(), "GET");
+                assert_eq!(
+                    req.uri().path(),
+                    "/apis/sandbawks.dev/v1alpha1/namespaces/team-acme/sandboxtemplates/tpl"
+                );
+                observed.store(true, Ordering::Relaxed);
+                let body = serde_json::to_vec(&reply).unwrap();
+                async move {
+                    Ok::<_, std::convert::Infallible>(
+                        axum::http::Response::builder()
+                            .status(status)
+                            .header("content-type", "application/json")
+                            .body(kube::client::Body::from(body))
+                            .unwrap(),
+                    )
+                }
+            }),
+            "team-acme",
+        );
+        state.tenant_clients = Arc::new(TenantClients::fixed(client));
+        let sandbox = paused_sandbox("sbx-inherited", chrono::Duration::hours(1), 600);
+        assert!(sandbox.spec.persistence_mode.is_none());
+        state
+            .sandbox_ops()
+            .create("team-acme", sandbox)
+            .await
+            .unwrap();
+
+        let (status, response) = post_connect(
+            sandboxes_router(state.clone()),
+            "/v2/sandboxes/sbx-inherited/connect",
+            r#"{"memory":false,"timeout":53}"#,
+        )
+        .await;
+        assert!(
+            requested.load(Ordering::Relaxed),
+            "{label}: no tenant template GET"
+        );
+        let after = state
+            .sandbox_ops()
+            .get("team-acme", "sbx-inherited")
+            .await
+            .unwrap();
+        if accepts_reboot {
+            assert_eq!(status, StatusCode::CREATED, "{label}: {response}");
+            assert_eq!(after.spec.desired_phase, Some(SandboxPhase::Running));
+            assert_eq!(after.spec.timeout_seconds, 53);
+            assert!((48..=53).contains(&seconds_until_deadline(&after)));
+        } else {
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{label}: {response}");
+            assert_eq!(response["code"], "unsupported_resume_mode");
+            assert_eq!(after.spec.timeout_seconds, 600);
+            assert_eq!(after.spec.desired_phase, Some(SandboxPhase::Paused));
+            assert!(after.status.unwrap().last_activity_timestamp.is_none());
+        }
     }
 }

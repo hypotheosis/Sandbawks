@@ -880,6 +880,28 @@ pub fn resolve_effective_persistence_mode(
         })
 }
 
+impl SandboxSpec {
+    /// Resolve the mode used to resume this sandbox against its current template.
+    /// Template claims always survive the merge; tenant claims count only if admitted.
+    pub fn resume_mode(&self, template: &crate::SandboxTemplateSpec) -> PersistenceMode {
+        let has_claims = template
+            .volume_claim_templates
+            .as_ref()
+            .is_some_and(|v| !v.is_empty())
+            || (template.volume_claim_templates_policy.unwrap_or_default()
+                != VolumeClaimTemplatesPolicy::Disallowed
+                && self
+                    .volume_claim_templates
+                    .as_ref()
+                    .is_some_and(|v| !v.is_empty()));
+        resolve_effective_persistence_mode(
+            self.persistence_mode,
+            template.persistence_mode,
+            has_claims,
+        )
+    }
+}
+
 /// Whether a sandbox is a **snapshot-mode clone** whose inherited guest identity
 /// must be reconciled on first boot (issue #643).
 ///
@@ -2055,6 +2077,26 @@ mod tests {
             serde_json::from_value(serde_json::to_value(&full).expect("serialize"))
                 .expect("deserialize");
         assert_eq!(round, full);
+    }
+
+    #[test]
+    fn resume_mode_inherits_the_template_and_admitted_claims() {
+        let mut spec: super::SandboxSpec = serde_json::from_value(serde_json::json!({
+            "templateRef": "local", "resources": {"cpu": "1", "memory": "1Gi"}, "timeoutSeconds": 300
+        })).expect("valid sandbox spec");
+        let mut template: crate::SandboxTemplateSpec = serde_json::from_value(serde_json::json!({
+            "image": "local", "defaultRuntimeClass": "gvisor", "defaultTimeoutSeconds": 300,
+            "defaultResources": {"cpu": "1", "memory": "1Gi"}
+        }))
+        .expect("valid template spec");
+        spec.volume_claim_templates = Some(vec![vct("data", "1Gi")]);
+        assert_eq!(spec.resume_mode(&template), PersistenceMode::Snapshot);
+        template.volume_claim_templates_policy = Some(VolumeClaimTemplatesPolicy::Allowed);
+        assert_eq!(spec.resume_mode(&template), PersistenceMode::Filesystem);
+        template.persistence_mode = Some(PersistenceMode::Snapshot);
+        assert_eq!(spec.resume_mode(&template), PersistenceMode::Snapshot);
+        spec.persistence_mode = Some(PersistenceMode::Filesystem);
+        assert_eq!(spec.resume_mode(&template), PersistenceMode::Filesystem);
     }
 
     #[test]

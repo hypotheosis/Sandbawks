@@ -24,6 +24,8 @@ lives in :func:`test_pause_resume_exec_roundtrip`.
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 pytestmark = pytest.mark.lifecycle
@@ -92,6 +94,20 @@ def test_set_timeout_extends_deadline(sandbox) -> None:
     sandbox.set_timeout(600)
     after = sandbox.get_info().end_at
     assert after > before, f"end_at should advance: {before!r} -> {after!r}"
+
+
+def test_connect_sets_deadline_from_now(sandbox) -> None:
+    """The v2 connect timeout sets a new deadline even for a running sandbox."""
+    from e2b import Sandbox
+
+    window = timedelta(seconds=73)
+    before = datetime.now(timezone.utc)
+    connected = Sandbox.connect(sandbox.sandbox_id, timeout=73)
+    end_at = connected.get_info().end_at
+    after = datetime.now(timezone.utc)
+    # Allow a few seconds of clock skew between the client and the gateway.
+    slack = timedelta(seconds=5)
+    assert before + window - slack <= end_at <= after + window + slack
 
 
 @pytest.mark.compound

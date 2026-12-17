@@ -26,6 +26,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use axum::{
+    body::Bytes,
     extract::{Extension, Path, State},
     http::StatusCode,
     response::IntoResponse,
@@ -236,6 +237,13 @@ pub struct PauseResponse {
     /// Always `"paused"` — gives SDKs a stable string to assert against
     /// without having to round-trip the `SandboxPhase` enum spelling.
     pub state: &'static str,
+}
+
+/// Optional SDK connect settings; a bodyless request keeps the configured idle window.
+#[derive(Default, Deserialize)]
+struct ConnectBody {
+    timeout: Option<u32>,
+    memory: Option<bool>,
 }
 
 /// Body of `POST /sandboxes/:id/timeout`. This is the endpoint the
@@ -1356,17 +1364,20 @@ async fn pause_sandbox(
 /// # Persistence semantics (epic #603)
 ///
 /// As with [`pause_sandbox`], the endpoint is identical across persistence
-/// modes — it only flips `desiredPhase` — but the resume the controller drives
-/// differs: a `snapshot` sandbox is restored in place (live memory intact),
+/// modes, but the controller resumes them differently. A `snapshot` sandbox
+/// is restored in place (live memory intact),
 /// while a `filesystem` sandbox cold-boots a fresh Pod re-mounting its retained
 /// PVCs (only PVC-backed files survive; in-memory state is gone). Either way
 /// the handler returns promptly per the settle behavior above rather than
-/// waiting for `status.envdAddress`.
+/// waiting for `status.envdAddress`. A request for `memory: false` during
+/// snapshot resume is rejected before changing the sandbox. An explicit timeout
+/// requires the same update permission as `set_timeout` and refreshes the idle window.
 #[tracing::instrument(skip_all, name = "handler:sandboxes::connect_sandbox")]
 async fn connect_sandbox(
     State(state): State<AppState>,
     Extension(team): Extension<TeamContext>,
     Path(id): Path<String>,
+    body: Bytes,
 ) -> AppResult<(StatusCode, Json<SandboxDTO>)> {
     if !team.allows("sandboxes:connect") {
         return Err(AppError::forbidden(
@@ -1374,28 +1385,57 @@ async fn connect_sandbox(
             "scope sandboxes:connect required",
         ));
     }
-    // Re-anchor the idle clock *before* flipping to Running (issue #358 under
-    // the #481 idle model). The controller's deadline is
-    // `lastActivityTimestamp + spec.timeoutSeconds`, so a sandbox paused for
-    // longer than its window resumes with a stale (pre-pause)
-    // `lastActivityTimestamp` and the deadline already in the past: the first
-    // `Running` reconcile would fire `Trigger::Timeout` and immediately
-    // re-pause (autoPause) or terminate it. Resuming *is* activity, so we stamp
-    // the baseline to now, which lands the deadline a full idle window into the
-    // future. `spec.timeoutSeconds` (the raw window) is left untouched.
-    //
-    // Stamping while still `Paused` (the controller's `Trigger::Timeout` only
-    // fires in `Running`) closes the race with the resume reconcile.
-    //
-    // Confine the stamp to an actual resume: a `/connect` against an
-    // already-`Running` sandbox would otherwise reset the idle clock on every
-    // call, turning `connect` into an undocumented keep-alive (and adding an
-    // apiserver round-trip on the happy path). A `0` timeout is the "disabled"
-    // sentinel (warm-pool members) with no clock to reset. Explicit keep-alive
-    // stays the job of `set_timeout` / `refreshes`.
+    // axum 0.7's Option<Json<T>> also swallows malformed JSON. Treat an empty body
+    // and JSON null as absent while rejecting malformed or mistyped fields.
+    let options = if body.is_empty() {
+        ConnectBody::default()
+    } else {
+        Json::<Option<ConnectBody>>::from_bytes(&body)?
+            .0
+            .unwrap_or_default()
+    };
+    if options.timeout.is_some() {
+        require_timeout_scope(&team)?;
+    }
     let current = state.sandbox_ops().get(&team.namespace, &id).await?;
-    let already_running = current.status.as_ref().map(|s| s.phase) == Some(SandboxPhase::Running);
-    if !already_running && current.spec.timeout_seconds > 0 {
+    let phase = current.status.as_ref().map(|s| s.phase);
+    let already_running = phase == Some(SandboxPhase::Running);
+    if options.memory == Some(false)
+        && matches!(
+            phase,
+            Some(SandboxPhase::Paused | SandboxPhase::Pausing | SandboxPhase::Resuming)
+        )
+    {
+        // Per-resume checkpoint selection is unavailable. Filesystem persistence
+        // cold-boots naturally; snapshot persistence always restores memory.
+        let mode = match current.spec.persistence_mode {
+            Some(mode) => mode,
+            None => {
+                let templates: Api<SandboxTemplate> =
+                    Api::namespaced(state.tenant_client(&team.namespace)?, &team.namespace);
+                match templates.get_opt(&current.spec.template_ref).await {
+                    Ok(Some(template)) => current.spec.resume_mode(&template.spec),
+                    Ok(None) => PersistenceMode::default(),
+                    Err(error) => {
+                        // The controller also defaults to Snapshot on a failed template read.
+                        tracing::debug!(sandbox = %id, %error, "cannot resolve resume template");
+                        PersistenceMode::default()
+                    }
+                }
+            }
+        };
+        if mode != PersistenceMode::Filesystem {
+            return Err(AppError::bad_request(
+                "unsupported_resume_mode",
+                "memory=false requires filesystem persistence; a snapshot resumes with memory",
+            ));
+        }
+    }
+    // Update the window and its baseline before the controller resumes the pod.
+    // With no explicit timeout, only an actual resume restarts the existing clock.
+    if let Some(timeout) = options.timeout {
+        write_timeout(&state, &team.namespace, &id, timeout).await?;
+    } else if !already_running && current.spec.timeout_seconds > 0 {
         state
             .sandbox_ops()
             .stamp_activity(&team.namespace, &id, &Utc::now().to_rfc3339())
@@ -1502,26 +1542,41 @@ async fn refresh_sandbox_timeout(
     id: &str,
     keep_alive_seconds: u32,
 ) -> AppResult<StatusCode> {
+    require_timeout_scope(team)?;
+    // `get` first so a missing sandbox surfaces as 404 (the SDK maps a kube
+    // 404 to `SandboxNotFoundException`).
+    state.sandbox_ops().get(&team.namespace, id).await?;
+    write_timeout(state, &team.namespace, id, keep_alive_seconds).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+fn require_timeout_scope(team: &TeamContext) -> AppResult<()> {
     if !team.allows("sandboxes:update") {
         return Err(AppError::forbidden(
             "forbidden",
             "scope sandboxes:update required",
         ));
     }
-    // `get` first so a missing sandbox surfaces as 404 (the SDK maps a kube
-    // 404 to `SandboxNotFoundException`).
-    state.sandbox_ops().get(&team.namespace, id).await?;
+    Ok(())
+}
+
+async fn write_timeout(
+    state: &AppState,
+    namespace: &str,
+    id: &str,
+    keep_alive_seconds: u32,
+) -> AppResult<()> {
     // Write the raw window, then re-anchor the idle clock to now so the
     // window is measured from this `set_timeout` call.
     state
         .sandbox_ops()
-        .patch_timeout(&team.namespace, id, keep_alive_seconds)
+        .patch_timeout(namespace, id, keep_alive_seconds)
         .await?;
     state
         .sandbox_ops()
-        .stamp_activity(&team.namespace, id, &Utc::now().to_rfc3339())
+        .stamp_activity(namespace, id, &Utc::now().to_rfc3339())
         .await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(())
 }
 
 /// `POST /sandboxes/:id/timeout` — the endpoint the E2B SDK's

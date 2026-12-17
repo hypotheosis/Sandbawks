@@ -1823,37 +1823,7 @@ async fn resolve_effective_persistence_mode(
         .get(namespace, sandbox.spec.template_ref.as_str())
         .await
     {
-        Ok(Some(template)) => {
-            // Compute the effective VCT set the same way `resolve_pod_inputs`
-            // does so the inference sees what the Pod was provisioned with.
-            let has_volume_claims = match sandbox.spec.volume_claim_templates.as_deref() {
-                None => template
-                    .spec
-                    .volume_claim_templates
-                    .as_deref()
-                    .is_some_and(|vcts| !vcts.is_empty()),
-                Some(tenant) => {
-                    let outcome = merge_volume_claim_templates(
-                        template
-                            .spec
-                            .volume_claim_templates
-                            .as_deref()
-                            .unwrap_or_default(),
-                        tenant,
-                        template
-                            .spec
-                            .volume_claim_templates_policy
-                            .unwrap_or_default(),
-                    );
-                    !outcome.effective.is_empty()
-                }
-            };
-            sandbawks_types::resolve_effective_persistence_mode(
-                sandbox.spec.persistence_mode,
-                template.spec.persistence_mode,
-                has_volume_claims,
-            )
-        }
+        Ok(Some(template)) => sandbox.spec.resume_mode(&template.spec),
         Ok(None) => PersistenceMode::default(),
         Err(e) => {
             tracing::debug!(
